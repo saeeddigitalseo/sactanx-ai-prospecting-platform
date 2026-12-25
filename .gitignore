@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+.next/
+out/
+tsconfig.tsbuildinfo
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime SQLite database & generated prototypes
+data/
+generated-sites/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
