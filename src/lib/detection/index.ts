@@ -266,71 +266,82 @@ function findMatchingOfficialHit(businessName: string, hits: SearchHit[]): Searc
 
 async function inspectCandidateWebsiteHealth(candidateUrl: string): Promise<{
   status: 'WEBSITE_EXISTS' | 'WEBSITE_BROKEN' | 'WEBSITE_OUTDATED';
+  resolvedUrl?: string;
   httpStatus?: number;
   details: string;
 }> {
-  const target = normalizeUrl(candidateUrl);
-  try {
-    const res = await fetch(target, {
-      method: 'GET',
-      redirect: 'follow',
-      headers: { 'User-Agent': 'SactanX-Website-Verifier/1.0' },
-      signal: AbortSignal.timeout(7000),
-    });
+  const normalized = normalizeUrl(candidateUrl);
+  const host = extractHostname(normalized);
+  const attempts = host
+    ? [...new Set([normalized, `https://www.${host}`, `http://${host}`, `http://www.${host}`])]
+    : [normalized];
 
-    if (res.status >= 400) {
+  let lastError = '';
+  let lastHttpStatus: number | undefined;
+
+  for (const target of attempts) {
+    try {
+      const res = await fetch(target, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: { 'User-Agent': 'SactanX-Website-Verifier/1.0' },
+        signal: AbortSignal.timeout(5500),
+      });
+
+      lastHttpStatus = res.status;
+      if (res.status >= 400) {
+        lastError = `HTTP ${res.status} at ${target}`;
+        continue;
+      }
+
+      const html = (await res.text()).slice(0, 60000);
+      const parkedDomainSignals =
+        /(domain\s+is\s+for\s+sale|buy\s+this\s+domain|sedoparking|hugedomains|dan\.com|afternic|godaddy\s+domain\s+parking|parked\s+free,\s+courtesy\s+of|hier\s+entsteht\s+eine\s+neue\s+internetpr)/i.test(
+          html
+        );
+      if (parkedDomainSignals) {
+        lastError = `Parked domain at ${res.url}`;
+        continue;
+      }
+
+      const hasViewport = /<meta[^>]+name=["']viewport["']/i.test(html);
+      const isHttps = res.url.startsWith('https://');
+      const outdatedHtmlSignals = /<frameset|<marquee|font\s+face=/i.test(html);
+      const copyrightMatch = html.match(/(?:©|&copy;|copyright)\s*(?:20\d{2}\s*[-–]\s*)?(20\d{2})/i);
+      const copyrightYear = copyrightMatch ? Number(copyrightMatch[1]) : null;
+      const staleCopyright = copyrightYear !== null && copyrightYear <= 2019;
+
+      if (!hasViewport || outdatedHtmlSignals || (!isHttps && staleCopyright)) {
+        const reasons = [
+          !hasViewport ? 'missing mobile viewport meta tag' : null,
+          outdatedHtmlSignals ? 'legacy HTML tags detected' : null,
+          !isHttps ? 'not served over HTTPS' : null,
+          staleCopyright ? `copyright year ${copyrightYear}` : null,
+        ].filter(Boolean);
+        return {
+          status: 'WEBSITE_OUTDATED',
+          resolvedUrl: res.url,
+          httpStatus: res.status,
+          details: `Live site found at ${res.url} (HTTP ${res.status}), but flagged OUTDATED (${reasons.join('; ')}).`,
+        };
+      }
+
       return {
-        status: 'WEBSITE_BROKEN',
+        status: 'WEBSITE_EXISTS',
+        resolvedUrl: res.url,
         httpStatus: res.status,
-        details: `Candidate URL ${target} responded with HTTP ${res.status} (broken/unavailable).`,
+        details: `Verified live, mobile-responsive official website at ${res.url} (HTTP ${res.status}, HTTPS=${isHttps}).`,
       };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
     }
-
-    const html = (await res.text()).slice(0, 60000);
-    const parkedDomainSignals =
-      /(domain\s+is\s+for\s+sale|buy\s+this\s+domain|sedoparking|hugedomains|dan\.com|afternic|godaddy\s+domain\s+parking|parked\s+free,\s+courtesy\s+of)/i.test(
-        html
-      );
-    if (parkedDomainSignals) {
-      return {
-        status: 'WEBSITE_BROKEN',
-        httpStatus: res.status,
-        details: `Candidate URL ${res.url} resolves to a parked/for-sale domain page rather than an active official business website.`,
-      };
-    }
-
-    const hasViewport = /<meta[^>]+name=["']viewport["']/i.test(html);
-    const isHttps = res.url.startsWith('https://');
-    const outdatedHtmlSignals = /<frameset|<marquee|font\s+face=/i.test(html);
-    const copyrightMatch = html.match(/(?:©|&copy;|copyright)\s*(?:20\d{2}\s*[-–]\s*)?(20\d{2})/i);
-    const copyrightYear = copyrightMatch ? Number(copyrightMatch[1]) : null;
-    const staleCopyright = copyrightYear !== null && copyrightYear <= 2019;
-
-    if (!hasViewport || outdatedHtmlSignals || (!isHttps && staleCopyright)) {
-      const reasons = [
-        !hasViewport ? 'missing mobile viewport meta tag' : null,
-        outdatedHtmlSignals ? 'legacy HTML tags detected' : null,
-        !isHttps ? 'not served over HTTPS' : null,
-        staleCopyright ? `copyright year ${copyrightYear}` : null,
-      ].filter(Boolean);
-      return {
-        status: 'WEBSITE_OUTDATED',
-        httpStatus: res.status,
-        details: `Live site found at ${res.url} (HTTP ${res.status}), but flagged OUTDATED (${reasons.join('; ')}).`,
-      };
-    }
-
-    return {
-      status: 'WEBSITE_EXISTS',
-      httpStatus: res.status,
-      details: `Verified live, mobile-responsive official website at ${res.url} (HTTP ${res.status}, HTTPS=${isHttps}).`,
-    };
-  } catch (err) {
-    return {
-      status: 'WEBSITE_BROKEN',
-      details: `Candidate URL ${target} failed connection/TLS check: ${err instanceof Error ? err.message : String(err)}`,
-    };
   }
+
+  return {
+    status: 'WEBSITE_BROKEN',
+    httpStatus: lastHttpStatus,
+    details: `Checked ${attempts.join(', ')} — no active website responded (${lastError || 'unreachable'}).`,
+  };
 }
 
 /**
