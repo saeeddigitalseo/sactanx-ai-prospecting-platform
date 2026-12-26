@@ -42,8 +42,8 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     }
 
     if (body.action === 'send_followup') {
-      const sent = await processDueFollowUps(id);
-      return NextResponse.json({ sent });
+      const result = await processDueFollowUps(id);
+      return NextResponse.json(result);
     }
 
     if (body.action === 'outcome') {

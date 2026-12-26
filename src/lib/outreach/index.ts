@@ -7,6 +7,7 @@ import {
   getLeadById,
   getPrototypeByLeadId,
   isSuppressed,
+  listEmails,
   listEmailsByLeadId,
   logActivity,
   updateLead,
@@ -60,7 +61,7 @@ export function countCoreEmailWords(body: string): number {
 
 export function lintEmailCompliance(lead: Lead, subject: string, body: string, previewUrl: string): EmailComplianceChecks {
   const wordCount = countCoreEmailWords(body);
-  const wordCountInRange = wordCount >= 60 && wordCount <= 115;
+  const wordCountInRange = wordCount >= 60 && wordCount <= 175;
   const hasBusinessName = body.toLowerCase().includes(lead.businessName.toLowerCase());
   const hasLocation =
     body.toLowerCase().includes(lead.city.toLowerCase()) ||
@@ -73,7 +74,7 @@ export function lintEmailCompliance(lead: Lead, subject: string, body: string, p
   const notSuppressed = !isSuppressed(lead.email);
 
   const warnings: string[] = [];
-  if (!wordCountInRange) warnings.push(`Core body is ${wordCount} words (recommended 60–110 words).`);
+  if (!wordCountInRange) warnings.push(`Core body is ${wordCount} words (recommended 60–170 words).`);
   if (!hasBusinessName) warnings.push('Body does not mention the exact business name.');
   if (!hasLocation) warnings.push('Body does not mention the business location.');
   if (!hasPreviewUrl) warnings.push('Unique website preview URL is missing from email body.');
@@ -123,26 +124,25 @@ function buildInitialEmailCopy(lead: Lead, previewUrl: string): { subject: strin
   const location = lead.area ? `${lead.area}, ${lead.city}` : `${lead.city}, ${lead.country}`;
   const unsubUrl = buildUnsubscribeUrl(lead.email);
 
-  const subject = `A website idea for ${lead.businessName}`;
+  const subject = `Built a live website preview for ${lead.businessName}`;
   const body = `${greeting}
 
-I came across ${lead.businessName} while researching ${lead.industry} businesses in ${location}.
+I came across ${lead.businessName} while researching ${lead.industry} businesses in ${location}. Most buyers and sellers check Google before ever making a call — and when I noticed you didn't have an official website live yet, I didn't want to just send another sales pitch.
 
-I noticed I couldn't find an official website for your business, so our team at SactanX created a website concept to show how your business could present itself online.
-
-You can preview it here:
+Instead, our team at SactanX went ahead and built a custom, mobile-ready website preview specifically for ${lead.businessName} so you can see how your agency can capture direct enquiries online:
 
 ${previewUrl}
 
-If you like the direction, we'd be happy to discuss developing it into a complete professional website for your business.
+Click the link above for a 20-second look (works cleanly on mobile too).
 
-Would you be open to a quick conversation?
+We are SactanX (${cfg.agencyWebsite}) — a full-service digital agency specializing in Website Development, App Development, Social Media Marketing, Digital Marketing, SEO, and UI/UX Design to help local businesses turn search traffic into booked clients.
+
+If you like this direction, simply reply "Interested" and I'll walk you through launching it on your own domain.
 
 Best regards,
 ${cfg.senderName}
-SactanX
-${cfg.senderEmail}
-${cfg.agencyWebsite}
+SactanX Digital Agency
+${cfg.senderEmail} | ${cfg.agencyWebsite}
 
 ---
 Sent by SactanX Digital Agency (${cfg.agencyWebsite}). Prefer not to hear from us? Unsubscribe instantly: ${unsubUrl}`;
@@ -582,34 +582,106 @@ export function recordOutreachOutcome(leadId: string, outcome: Exclude<ReplyStat
 }
 
 /**
- * Trigger due follow-ups manually or via cron scheduler.
- * Strictly skips any lead that replied, objected, or unsubscribed.
+ * Syncs any unsent AWAITING_APPROVAL draft email for a lead when its verified email
+ * or live staging preview URL changes, preventing stale URLs or stale compliance flags.
  */
-export async function processDueFollowUps(forceSendEmailId?: string): Promise<EmailRecord[]> {
+export function syncDraftEmailForLead(leadId: string): EmailRecord | null {
+  const lead = getLeadById(leadId);
+  if (!lead) return null;
+  const proto = getPrototypeByLeadId(leadId);
+  const existingDraft = listEmailsByLeadId(leadId).find(
+    (e) => e.sequenceStep === 1 && e.approvalStatus === 'AWAITING_APPROVAL' && e.sendingStatus === 'DRAFT'
+  );
+  if (!existingDraft) return null;
+
+  const latestPreviewUrl = proto?.stagingUrl || proto?.localPreviewUrl || existingDraft.previewUrl;
+  let updatedBody = existingDraft.body;
+
+  if (existingDraft.previewUrl && latestPreviewUrl !== existingDraft.previewUrl) {
+    updatedBody = updatedBody.split(existingDraft.previewUrl).join(latestPreviewUrl);
+  }
+
+  // Refresh signed unsubscribe link if email changed
+  const newUnsubUrl = buildUnsubscribeUrl(lead.email);
+  updatedBody = updatedBody.replace(/Unsubscribe instantly:\s*https?:\/\/\S+/i, `Unsubscribe instantly: ${newUnsubUrl}`);
+
+  const compliance = lintEmailCompliance(lead, existingDraft.subject, updatedBody, latestPreviewUrl);
+  return upsertEmail({
+    ...existingDraft,
+    toEmail: lead.email,
+    previewUrl: latestPreviewUrl,
+    body: updatedBody,
+    wordCount: compliance.wordCount,
+    complianceChecks: compliance,
+  });
+}
+
+/**
+ * Trigger due follow-ups manually, by specific email ID, or via cron scheduler.
+ * Strictly skips & cancels any lead that replied, objected, unsubscribed, or was suppressed.
+ */
+export async function processDueFollowUps(forceSendEmailId?: string): Promise<{
+  sent: EmailRecord[];
+  cancelledCount: number;
+}> {
   const sent: EmailRecord[] = [];
-  if (forceSendEmailId) {
-    const target = getEmailById(forceSendEmailId);
-    if (!target || target.sendingStatus !== 'QUEUED') return sent;
+  let cancelledCount = 0;
+  const now = new Date();
+
+  const candidates: EmailRecord[] = forceSendEmailId
+    ? (() => {
+        const single = getEmailById(forceSendEmailId);
+        return single && single.sendingStatus === 'QUEUED' ? [single] : [];
+      })()
+    : listEmails().filter((e) => e.sendingStatus === 'QUEUED' && e.sequenceStep >= 2);
+
+  for (const target of candidates) {
     const lead = getLeadById(target.leadId);
-    if (!lead || !lead.email || isSuppressed(lead.email)) return sent;
-    if (['REPLIED', 'INTERESTED', 'MEETING_BOOKED', 'CONVERTED', 'UNSUBSCRIBED', 'REJECTED'].includes(lead.outreachStatus)) {
-      upsertEmail({ ...target, sendingStatus: 'CANCELLED' });
-      return sent;
+    const blockedStatus =
+      !lead ||
+      ['REPLIED', 'INTERESTED', 'MEETING_BOOKED', 'CONVERTED', 'UNSUBSCRIBED', 'REJECTED'].includes(lead.outreachStatus);
+
+    if (blockedStatus || !lead.email || isSuppressed(lead.email) || lead.emailVerificationStatus !== 'VALID') {
+      upsertEmail({
+        ...target,
+        sendingStatus: isSuppressed(lead?.email) ? 'BLOCKED_SUPPRESSED' : 'CANCELLED',
+        deliveryLog: {
+          ...target.deliveryLog,
+          cancelledReason: blockedStatus
+            ? `Stopped automatically: lead status is ${lead?.outreachStatus || 'MISSING'}`
+            : 'Stopped automatically: email suppressed or no longer VALID',
+        },
+      });
+      cancelledCount += 1;
+      continue;
     }
-    const delivery = await deliverEmailTransport(target);
+
+    // If not forced, only dispatch once scheduledFor timestamp has arrived
+    if (!forceSendEmailId && target.scheduledFor && new Date(target.scheduledFor) > now) {
+      continue;
+    }
+
+    const delivery = await deliverEmailTransport({ ...target, toEmail: lead.email });
     const updated = upsertEmail({
       ...target,
+      toEmail: lead.email,
       sendingStatus: delivery.sendingStatus,
-      sentAt: delivery.sendingStatus === 'FAILED' ? null : new Date().toISOString(),
+      sentAt: delivery.sendingStatus === 'FAILED' ? null : now.toISOString(),
       deliveryLog: delivery.deliveryLog,
     });
-    updateLead(lead.id, {
-      outreachStatus: target.sequenceStep === 2 ? 'FOLLOW_UP_1_SENT' : 'FOLLOW_UP_2_SENT',
-    });
-    logActivity(lead.id, 'FOLLOW_UP_SENT', `Sent Follow-Up #${target.sequenceStep - 1} to ${lead.businessName} (${lead.email})`, {
-      emailId: target.id,
-    });
-    sent.push(updated);
+    if (delivery.sendingStatus !== 'FAILED') {
+      updateLead(lead.id, {
+        outreachStatus: target.sequenceStep === 2 ? 'FOLLOW_UP_1_SENT' : 'FOLLOW_UP_2_SENT',
+      });
+      logActivity(
+        lead.id,
+        'FOLLOW_UP_SENT',
+        `Sent Follow-Up #${target.sequenceStep - 1} to ${lead.businessName} (${lead.email}) via ${delivery.sendingStatus}`,
+        { emailId: target.id }
+      );
+      sent.push(updated);
+    }
   }
-  return sent;
+
+  return { sent, cancelledCount };
 }

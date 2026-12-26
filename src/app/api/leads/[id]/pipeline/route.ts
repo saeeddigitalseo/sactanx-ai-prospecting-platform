@@ -3,7 +3,7 @@ import { runContactDiscoveryAndVerification } from '@/lib/contacts';
 import { getLeadById, updateLead } from '@/lib/db';
 import { runWebsiteDetection } from '@/lib/detection';
 import { generateWebsitePrototype } from '@/lib/generator';
-import { generatePersonalizedEmail, recordOutreachOutcome, rejectLeadOutreach } from '@/lib/outreach';
+import { generatePersonalizedEmail, recordOutreachOutcome, rejectLeadOutreach, syncDraftEmailForLead } from '@/lib/outreach';
 import { runFullPipelineForLead } from '@/lib/pipeline';
 import { runBusinessResearch } from '@/lib/research';
 import type { ReplyStatus } from '@/lib/types';
@@ -90,12 +90,14 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       recommendedService: body.recommendedService || lead.recommendedService,
     })!;
 
-    // Re-verify email immediately if email was updated
+    // Re-verify email immediately if email was updated and sync pending email drafts
     if (body.email !== undefined) {
       const verified = await runContactDiscoveryAndVerification(updated);
+      syncDraftEmailForLead(id);
       return NextResponse.json({ lead: verified.lead, verification: verified.verification });
     }
 
+    syncDraftEmailForLead(id);
     return NextResponse.json({ lead: updated });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Failed to update lead' }, { status: 400 });

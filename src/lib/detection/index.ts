@@ -1,6 +1,87 @@
+import dns from 'node:dns/promises';
 import { getAppConfig } from '../config';
 import { logActivity, updateLead } from '../db';
 import type { Lead, WebsiteDetectionStep, WebsiteStatus } from '../types';
+
+const COUNTRY_TLDS: Record<string, string[]> = {
+  'united kingdom': ['co.uk', 'com', 'uk'],
+  uk: ['co.uk', 'com', 'uk'],
+  germany: ['de', 'com'],
+  netherlands: ['nl', 'com'],
+  italy: ['it', 'com'],
+  spain: ['es', 'com'],
+  france: ['fr', 'com'],
+  ireland: ['ie', 'com'],
+  austria: ['at', 'com'],
+  switzerland: ['ch', 'com'],
+  belgium: ['be', 'com'],
+  portugal: ['pt', 'com'],
+  poland: ['pl', 'com'],
+  sweden: ['se', 'com'],
+};
+
+function buildBrandDomainCandidates(businessName: string, country: string): string[] {
+  const cleaned = businessName
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\b(ltd|limited|llc|gmbh|ug|ag|bv|srl|spa|sl|sa|sarl|inc|co|plc|and|the)\b/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .trim();
+  const compact = cleaned.replace(/\s+/g, '');
+  const hyphen = cleaned.replace(/\s+/g, '-');
+  if (compact.length < 4 || compact.length > 42) return [];
+
+  const tlds = COUNTRY_TLDS[country.toLowerCase().trim()] || ['com', 'eu'];
+  const candidates: string[] = [];
+  for (const tld of tlds) {
+    candidates.push(`${compact}.${tld}`);
+    if (hyphen !== compact && hyphen.length <= 44) {
+      candidates.push(`${hyphen}.${tld}`);
+    }
+  }
+  return [...new Set(candidates)].slice(0, 4);
+}
+
+async function probeDirectBrandDomains(
+  businessName: string,
+  country: string
+): Promise<{ matchedUrl: string | null; checkedDomains: string[] }> {
+  const candidates = buildBrandDomainCandidates(businessName, country);
+  const significantTokens = businessName
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !['the', 'and', 'ltd', 'gmbh', 'real', 'estate', 'dental', 'auto'].includes(w));
+
+  for (const domain of candidates) {
+    try {
+      const ips = await dns.resolve4(domain);
+      if (!ips.length) continue;
+      // DNS resolved — verify HTTP actually serves content related to this business (not a dead or unrelated domain)
+      const res = await fetch(`https://${domain}`, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: { 'User-Agent': 'SactanX-Website-Verifier/1.0' },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (res.status < 400) {
+        const snippet = (await res.text()).slice(0, 25000).toLowerCase();
+        const isParked = /domain is for sale|buy this domain|sedoparking|godaddy parked|dan\.com/i.test(snippet);
+        const tokenMatch =
+          significantTokens.length === 0 || significantTokens.some((t) => snippet.includes(t));
+        if (!isParked && tokenMatch) {
+          return { matchedUrl: res.url || `https://${domain}`, checkedDomains: candidates };
+        }
+      }
+    } catch {
+      // Domain does not resolve or timed out; continue cleanly
+    }
+  }
+  return { matchedUrl: null, checkedDomains: candidates };
+}
 
 const SOCIAL_AND_DIRECTORY_HOSTS = [
   'facebook.com',
@@ -42,6 +123,21 @@ const SOCIAL_AND_DIRECTORY_HOSTS = [
   'foursquare.com',
   'trustpilot.com',
   'wikipedia.org',
+  'zameen.com',
+  'graana.com',
+  'olx.com.pk',
+  'marham.pk',
+  'oladoc.com',
+  'foodpanda.pk',
+  'pakwheels.com',
+  'yellowpages.com.pk',
+  'justdial.com',
+  'yelp.co.uk',
+  'bing.com',
+  'bark.com',
+  'checkatrade.com',
+  'crunchbase.com',
+  'dnb.com',
 ];
 
 function extractHostname(rawUrl: string | null | undefined): string | null {
@@ -191,6 +287,18 @@ async function inspectCandidateWebsiteHealth(candidateUrl: string): Promise<{
     }
 
     const html = (await res.text()).slice(0, 60000);
+    const parkedDomainSignals =
+      /(domain\s+is\s+for\s+sale|buy\s+this\s+domain|sedoparking|hugedomains|dan\.com|afternic|godaddy\s+domain\s+parking|parked\s+free,\s+courtesy\s+of)/i.test(
+        html
+      );
+    if (parkedDomainSignals) {
+      return {
+        status: 'WEBSITE_BROKEN',
+        httpStatus: res.status,
+        details: `Candidate URL ${res.url} resolves to a parked/for-sale domain page rather than an active official business website.`,
+      };
+    }
+
     const hasViewport = /<meta[^>]+name=["']viewport["']/i.test(html);
     const isHttps = res.url.startsWith('https://');
     const outdatedHtmlSignals = /<frameset|<marquee|font\s+face=/i.test(html);
@@ -280,20 +388,37 @@ export async function runWebsiteDetection(lead: Lead): Promise<{
     });
   }
 
-  // STEP 2: Exact business name web search
+  // STEP 2: Exact business name web search (or direct DNS + country-TLD brand domain probe when search API unconfigured)
   const exactQuery = `"${lead.businessName}"`;
   const exactSearch = await queryOfficialSearchApi(exactQuery);
   if (exactSearch.configured) searchApiWasConfigured = true;
   if (!exactSearch.configured) {
-    steps.push({
-      step: 2,
-      name: 'Exact Business Name Search',
-      queryOrTarget: exactQuery,
-      source: exactSearch.provider,
-      outcome: 'API_UNCONFIGURED',
-      details: exactSearch.note,
-      checkedAt: now(),
-    });
+    const dnsProbe = !candidateOfficialUrl
+      ? await probeDirectBrandDomains(lead.businessName, lead.country)
+      : { matchedUrl: null, checkedDomains: [] };
+    if (dnsProbe.matchedUrl) {
+      candidateOfficialUrl = dnsProbe.matchedUrl;
+      steps.push({
+        step: 2,
+        name: 'Exact Business Name & Country-TLD Domain Check',
+        queryOrTarget: dnsProbe.checkedDomains.join(', ') || exactQuery,
+        source: 'Live DNS + HTTP Brand Probe',
+        outcome: 'FOUND_OFFICIAL',
+        candidateUrl: dnsProbe.matchedUrl,
+        details: `Matched live official website at ${dnsProbe.matchedUrl} via DNS + HTML verification (checked: ${dnsProbe.checkedDomains.join(', ')}).`,
+        checkedAt: now(),
+      });
+    } else {
+      steps.push({
+        step: 2,
+        name: 'Exact Business Name & Country-TLD Domain Check',
+        queryOrTarget: dnsProbe.checkedDomains.join(', ') || exactQuery,
+        source: 'Live DNS + HTTP Brand Probe (Search API Unconfigured)',
+        outcome: 'NO_MATCH',
+        details: `Probed country-TLD brand domains (${dnsProbe.checkedDomains.join(', ') || 'none'}) with zero active brand match. ${exactSearch.note}`,
+        checkedAt: now(),
+      });
+    }
   } else {
     const match = findMatchingOfficialHit(lead.businessName, exactSearch.hits);
     if (match) {
@@ -418,6 +543,27 @@ export async function runWebsiteDetection(lead: Lead): Promise<{
       'ymail.com',
       'aol.com',
       'zoho.com',
+      'sfr.fr',
+      'orange.fr',
+      'wanadoo.fr',
+      'free.fr',
+      'laposte.net',
+      't-online.de',
+      'gmx.de',
+      'gmx.net',
+      'web.de',
+      'freenet.de',
+      'telefonica.net',
+      'movistar.es',
+      'libero.it',
+      'virgilio.it',
+      'tiscali.it',
+      'btinternet.com',
+      'sky.com',
+      'virginmedia.com',
+      'ziggo.nl',
+      'kpnmail.nl',
+      'xs4all.nl',
     ]);
     if (emailDomain && !FREE_MAIL.has(emailDomain)) {
       const domainProbe = await inspectCandidateWebsiteHealth(`https://${emailDomain}`);
@@ -463,12 +609,49 @@ export async function runWebsiteDetection(lead: Lead): Promise<{
     }
   }
 
+  // STEP 6: Final 5-State Classification & Prototype Generation Gate Decision
+  steps.push({
+    step: 6,
+    name: 'Final 5-State Classification & Prototype Gate',
+    queryOrTarget: `${lead.businessName} (${lead.city}, ${lead.country})`,
+    source: 'SactanX Website Detection Gate',
+    outcome:
+      finalStatus === 'NO_WEBSITE_FOUND'
+        ? 'NO_MATCH'
+        : finalStatus === 'WEBSITE_EXISTS'
+          ? 'FOUND_OFFICIAL'
+          : finalStatus === 'WEBSITE_OUTDATED'
+            ? 'OUTDATED_DETECTED'
+            : 'HTTP_ERROR',
+    candidateUrl: candidateOfficialUrl || undefined,
+    details:
+      finalStatus === 'NO_WEBSITE_FOUND'
+        ? `Classified as NO_WEBSITE_FOUND — qualified to enter AI Business Research and Website Prototype Generation.${
+            !searchApiWasConfigured ? ' (Note: SERPER_API_KEY / GOOGLE_CSE_API_KEY not set for live SERP check.)' : ''
+          }`
+        : `Classified as ${finalStatus}${candidateOfficialUrl ? ` (${candidateOfficialUrl})` : ''} — strictly BLOCKED from website prototype generation.`,
+    checkedAt: now(),
+  });
+
   // Only NO_WEBSITE_FOUND qualifies for prototype generation; others are disqualified from prototype generation
-  const nextOutreachStatus =
-    finalStatus === 'NO_WEBSITE_FOUND'
-      ? lead.outreachStatus === 'DISCOVERED'
-        ? 'QUALIFIED'
-        : lead.outreachStatus
+  const preserveAdvanced = [
+    'PROTOTYPE_GENERATED',
+    'AWAITING_APPROVAL',
+    'APPROVED',
+    'EMAIL_SENT',
+    'FOLLOW_UP_1_SENT',
+    'FOLLOW_UP_2_SENT',
+    'REPLIED',
+    'INTERESTED',
+    'MEETING_BOOKED',
+    'CONVERTED',
+    'UNSUBSCRIBED',
+  ].includes(lead.outreachStatus);
+
+  const nextOutreachStatus = preserveAdvanced
+    ? lead.outreachStatus
+    : finalStatus === 'NO_WEBSITE_FOUND'
+      ? 'QUALIFIED'
       : 'DISQUALIFIED';
 
   const updated = updateLead(lead.id, {

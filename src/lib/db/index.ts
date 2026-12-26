@@ -777,7 +777,7 @@ export function getDashboardMetrics(): DashboardMetrics {
     verifiedEmails: leads.filter((l) => l.emailVerificationStatus === 'VALID').length,
     websitesGenerated: prototypes.filter((p) => p.status === 'GENERATED').length,
     websitesAwaitingReview: prototypes.filter((p) => p.approvalStatus === 'AWAITING_REVIEW').length,
-    websitesDeployed: prototypes.filter((p) => p.deploymentStatus === 'DEPLOYED_STAGING' || p.deploymentStatus === 'LOCAL_PREVIEW').length,
+    websitesDeployed: prototypes.filter((p) => p.deploymentStatus === 'DEPLOYED_STAGING').length,
     emailsAwaitingApproval: emails.filter((e) => e.sequenceStep === 1 && e.approvalStatus === 'AWAITING_APPROVAL').length,
     emailsSent: initialAndFollowUpsSent.length,
     repliesReceived: repliedEmails.length,

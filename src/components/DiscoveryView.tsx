@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Compass, Loader2, Play, Search } from 'lucide-react';
+import { Compass, Loader2, Play, PlusCircle, Search } from 'lucide-react';
 import { SACTANX_SERVICES, type Campaign } from '@/lib/types';
 
 interface DiscoveryViewProps {
@@ -11,24 +11,24 @@ interface DiscoveryViewProps {
 
 type SourceId = 'openstreetmap' | 'google_places' | 'yelp' | 'bing_places' | 'sample_suite';
 
-const EUROPE_PRESETS = [
-  { label: 'London, UK', country: 'United Kingdom', city: 'London', industry: 'Real Estate', category: 'Estate Agency & Property' },
-  { label: 'Berlin, DE', country: 'Germany', city: 'Berlin', industry: 'Dental Clinic', category: 'Dental Practice' },
-  { label: 'Amsterdam, NL', country: 'Netherlands', city: 'Amsterdam', industry: 'Automotive', category: 'Auto Workshop & Diagnostics' },
-  { label: 'Milan, IT', country: 'Italy', city: 'Milan', industry: 'Restaurant', category: 'Italian Restaurant & Dining' },
-  { label: 'Madrid, ES', country: 'Spain', city: 'Madrid', industry: 'Legal & Tax Advisory', category: 'Tax & Corporate Consultancy' },
-  { label: 'Paris, FR', country: 'France', city: 'Paris', industry: 'Restaurant', category: 'Bistro & Cafe' },
-  { label: 'Dublin, IE', country: 'Ireland', city: 'Dublin', industry: 'Real Estate', category: 'Property Management' },
-  { label: 'Zurich, CH', country: 'Switzerland', city: 'Zurich', industry: 'Legal & Tax Advisory', category: 'Advisory & Accounting' },
+const MARKET_PRESETS = [
+  { label: 'Rawalpindi, PK (Real Estate)', country: 'Pakistan', city: 'Rawalpindi', industry: 'Real Estate', category: 'Residential & Commercial Property', target: 50 },
+  { label: 'Islamabad, PK (Restaurant)', country: 'Pakistan', city: 'Islamabad', industry: 'Restaurant', category: 'Family Dining & BBQ', target: 30 },
+  { label: 'Lahore, PK (Dental)', country: 'Pakistan', city: 'Lahore', industry: 'Dental Clinic', category: 'Dental & Orthodontic Clinic', target: 30 },
+  { label: 'Karachi, PK (Auto Care)', country: 'Pakistan', city: 'Karachi', industry: 'Automotive', category: 'Auto Workshop & Diagnostics', target: 30 },
+  { label: 'Dubai, UAE (Real Estate)', country: 'United Arab Emirates', city: 'Dubai', industry: 'Real Estate', category: 'Property Brokerage', target: 40 },
+  { label: 'London, UK (Real Estate)', country: 'United Kingdom', city: 'London', industry: 'Real Estate', category: 'Estate Agency', target: 30 },
+  { label: 'Berlin, DE (Dental)', country: 'Germany', city: 'Berlin', industry: 'Dental Clinic', category: 'Dental Practice', target: 30 },
+  { label: 'New York, US (Legal)', country: 'United States', city: 'New York', industry: 'Legal & Tax Advisory', category: 'Accounting & Legal Services', target: 30 },
 ];
 
 export function DiscoveryView({ campaigns, onDiscoveryComplete }: DiscoveryViewProps) {
-  const [campaignName, setCampaignName] = useState('London Real Estate — European Website Prospects');
-  const [country, setCountry] = useState('United Kingdom');
-  const [city, setCity] = useState('London');
+  const [campaignName, setCampaignName] = useState('Rawalpindi Real Estate — Website Prospects');
+  const [country, setCountry] = useState('Pakistan');
+  const [city, setCity] = useState('Rawalpindi');
   const [industry, setIndustry] = useState('Real Estate');
-  const [businessCategory, setBusinessCategory] = useState('Estate Agency & Property');
-  const [targetLeads, setTargetLeads] = useState(10);
+  const [businessCategory, setBusinessCategory] = useState('Residential & Commercial Property');
+  const [targetLeads, setTargetLeads] = useState(50);
   const [preferredService, setPreferredService] = useState<string>('Website Design & Development');
   const [businessSize, setBusinessSize] = useState('SMB (1–25 staff)');
   const [sources, setSources] = useState<SourceId[]>(['openstreetmap', 'google_places']);
@@ -36,13 +36,21 @@ export function DiscoveryView({ campaigns, onDiscoveryComplete }: DiscoveryViewP
   const [includeControlBusiness, setIncludeControlBusiness] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  function applyEuropePreset(preset: (typeof EUROPE_PRESETS)[number]) {
-    setCountry(preset.country);
-    setCity(preset.city);
-    setIndustry(preset.industry);
-    setBusinessCategory(preset.category);
-    setCampaignName(`${preset.city} ${preset.industry} — European Website Prospects`);
-  }
+  // Manual public business intake (LinkedIn, Facebook, Yellow Pages, Industry Directories)
+  const [showManual, setShowManual] = useState(false);
+  const [mName, setMName] = useState('');
+  const [mOwner, setMOwner] = useState('');
+  const [mIndustry, setMIndustry] = useState('Real Estate');
+  const [mCountry, setMCountry] = useState('Pakistan');
+  const [mCity, setMCity] = useState('Rawalpindi');
+  const [mArea, setMArea] = useState('');
+  const [mPhone, setMPhone] = useState('');
+  const [mEmail, setMEmail] = useState('');
+  const [mSocialUrl, setMSocialUrl] = useState('');
+  const [mSource, setMSource] = useState('Google Business Profile / Facebook Directory');
+  const [mDesc, setMDesc] = useState('');
+  const [manualBusy, setManualBusy] = useState(false);
+
   const [lastResult, setLastResult] = useState<{
     insertedCount: number;
     duplicatesSkipped: number;
@@ -57,6 +65,15 @@ export function DiscoveryView({ campaigns, onDiscoveryComplete }: DiscoveryViewP
     }>;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  function applyPreset(preset: (typeof MARKET_PRESETS)[number]) {
+    setCountry(preset.country);
+    setCity(preset.city);
+    setIndustry(preset.industry);
+    setBusinessCategory(preset.category);
+    setTargetLeads(preset.target);
+    setCampaignName(`${preset.city} ${preset.industry} — Website Prospects`);
+  }
 
   function toggleSource(id: SourceId) {
     setSources((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -102,29 +119,198 @@ export function DiscoveryView({ campaigns, onDiscoveryComplete }: DiscoveryViewP
     }
   }
 
+  async function handleManualSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setManualBusy(true);
+    setError(null);
+    try {
+      const socialLower = mSocialUrl.toLowerCase();
+      const res = await fetch('/api/leads/manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessName: mName,
+          ownerName: mOwner || null,
+          industry: mIndustry,
+          businessCategory: mIndustry,
+          country: mCountry,
+          city: mCity,
+          area: mArea || null,
+          phone: mPhone || null,
+          email: mEmail || null,
+          linkedinUrl: socialLower.includes('linkedin.com') ? mSocialUrl : null,
+          facebookUrl: socialLower.includes('facebook.com') ? mSocialUrl : null,
+          instagramUrl: socialLower.includes('instagram.com') ? mSocialUrl : null,
+          websiteUrlFound:
+            mSocialUrl && !/(linkedin|facebook|instagram)\.com/.test(socialLower) ? mSocialUrl : null,
+          description: mDesc || null,
+          sourceName: mSource,
+          recommendedService: preferredService,
+          autoRunPipeline: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Manual lead entry failed');
+      setMName('');
+      setMOwner('');
+      setMArea('');
+      setMPhone('');
+      setMEmail('');
+      setMSocialUrl('');
+      setMDesc('');
+      setShowManual(false);
+      await onDiscoveryComplete(
+        data.pipelineResult?.gatedReason
+          ? `Added "${data.lead.businessName}" — ${data.pipelineResult.gatedReason}`
+          : `Added "${data.lead.businessName}" & completed detection, research, prototype, and approval draft.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Manual lead entry failed');
+    } finally {
+      setManualBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="bg-[#252B35] border border-[#343D4C] rounded-lg p-6">
-        <div className="flex items-center gap-2 text-[#FF6A00] text-xs font-semibold uppercase tracking-wider mb-1">
-          <Compass className="w-4 h-4" /> Multi-Source Business Discovery Engine
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-[#FF6A00] text-xs font-semibold uppercase tracking-wider mb-1">
+              <Compass className="w-4 h-4" /> Multi-Source Business Discovery Engine
+            </div>
+            <h2 className="text-xl font-semibold text-white">Configure Prospecting Campaign</h2>
+            <p className="text-sm text-[#9AA5B4] mt-1">
+              Query permitted public directories and official APIs, deduplicate records, verify website status via
+              6-step detection, and run the research + prototype pipeline exclusively on NO WEBSITE FOUND leads.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowManual((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#2C3340] hover:bg-[#343D4C] border border-[#3E4859] text-xs font-semibold text-white"
+          >
+            <PlusCircle className="w-4 h-4 text-[#FF6A00]" />
+            {showManual ? 'Hide Manual Entry' : 'Add Business Manually'}
+          </button>
         </div>
-        <h2 className="text-xl font-semibold text-white">Configure Prospecting Campaign</h2>
-        <p className="text-sm text-[#9AA5B4] mt-1">
-          Query permitted public business directories and APIs, deduplicate records, verify website status via 6-step
-          detection, and optionally run the full research + prototype pipeline on qualifying leads.
-        </p>
+
+        {showManual && (
+          <form onSubmit={handleManualSubmit} className="mt-5 p-4 rounded-lg bg-[#1E232B] border border-[#FF6A00]/50 space-y-3.5">
+            <div className="text-xs font-semibold text-[#FF6A00] uppercase tracking-wider">
+              Add Public Business Record (LinkedIn, Facebook, Yellow Pages, Local Directory)
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input
+                type="text"
+                required
+                value={mName}
+                onChange={(e) => setMName(e.target.value)}
+                placeholder="Business Name (e.g. Aamir Awan Real Estate)"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+              <input
+                type="text"
+                value={mOwner}
+                onChange={(e) => setMOwner(e.target.value)}
+                placeholder="Owner / Contact Name (optional, never invent)"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+              <input
+                type="text"
+                required
+                value={mIndustry}
+                onChange={(e) => setMIndustry(e.target.value)}
+                placeholder="Industry (Real Estate, Restaurant, Dental...)"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+              <input
+                type="text"
+                required
+                value={mCountry}
+                onChange={(e) => setMCountry(e.target.value)}
+                placeholder="Country (e.g. Pakistan)"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+              <input
+                type="text"
+                required
+                value={mCity}
+                onChange={(e) => setMCity(e.target.value)}
+                placeholder="City (e.g. Rawalpindi)"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+              <input
+                type="text"
+                value={mArea}
+                onChange={(e) => setMArea(e.target.value)}
+                placeholder="Area / Neighborhood (e.g. Bahria Safari Valley)"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+              <input
+                type="text"
+                value={mPhone}
+                onChange={(e) => setMPhone(e.target.value)}
+                placeholder="Public Phone / WhatsApp"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+              <input
+                type="email"
+                value={mEmail}
+                onChange={(e) => setMEmail(e.target.value)}
+                placeholder="Public Business Email (optional)"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+              <input
+                type="url"
+                value={mSocialUrl}
+                onChange={(e) => setMSocialUrl(e.target.value)}
+                placeholder="Facebook / LinkedIn / Instagram / Listed URL"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={mDesc}
+                onChange={(e) => setMDesc(e.target.value)}
+                placeholder="Verified public business description (optional)"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+              <input
+                type="text"
+                value={mSource}
+                onChange={(e) => setMSource(e.target.value)}
+                placeholder="Data Source (for provenance audit trail)"
+                className="px-3 py-2 rounded bg-[#252B35] border border-[#343D4C] text-xs text-white"
+              />
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={manualBusy}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#FF6A00] hover:bg-[#E55F00] text-white text-xs font-semibold disabled:opacity-50"
+              >
+                {manualBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PlusCircle className="w-3.5 h-3.5" />}
+                {manualBusy ? 'Verifying & Generating...' : 'Save Business & Run Pipeline'}
+              </button>
+            </div>
+          </form>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           <div>
-            <label className="block text-xs font-medium text-[#9AA5B4] mb-2">European Target Market Presets</label>
+            <label className="block text-xs font-medium text-[#9AA5B4] mb-2">
+              Quick Target Market Presets (Pakistan &amp; Global)
+            </label>
             <div className="flex flex-wrap gap-2">
-              {EUROPE_PRESETS.map((p) => (
+              {MARKET_PRESETS.map((p) => (
                 <button
                   key={p.label}
                   type="button"
-                  onClick={() => applyEuropePreset(p)}
+                  onClick={() => applyPreset(p)}
                   className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
-                    city === p.city && country === p.country
+                    city === p.city && country === p.country && industry === p.industry
                       ? 'bg-[#FF6A00]/20 border-[#FF6A00] text-white'
                       : 'bg-[#1E232B] border-[#343D4C] text-[#CBD5E1] hover:border-[#FF6A00]/60'
                   }`}
@@ -236,8 +422,8 @@ export function DiscoveryView({ campaigns, onDiscoveryComplete }: DiscoveryViewP
                   { id: 'openstreetmap' as SourceId, label: 'OpenStreetMap (Live Free)' },
                   { id: 'google_places' as SourceId, label: 'Google Places API' },
                   { id: 'yelp' as SourceId, label: 'Yelp Fusion API' },
-                  { id: 'bing_places' as SourceId, label: 'Bing Local API' },
-                  { id: 'sample_suite' as SourceId, label: 'Europe 5-Business Suite' },
+                  { id: 'bing_places' as SourceId, label: 'Bing Places API' },
+                  { id: 'sample_suite' as SourceId, label: '5-Business Verification Suite' },
                 ].map((s) => {
                   const active = sources.includes(s.id);
                   return (
@@ -268,7 +454,7 @@ export function DiscoveryView({ campaigns, onDiscoveryComplete }: DiscoveryViewP
                   onChange={(e) => setAutoRunPipeline(e.target.checked)}
                   className="accent-[#FF6A00]"
                 />
-                Auto-run 6-Step Detection + Research + Prototype + Draft Email (up to first 10 leads)
+                Auto-run 6-Step Detection + Research + Prototype + Draft Email (capped at first 10 leads for QA)
               </label>
               {sources.includes('sample_suite') && (
                 <label className="inline-flex items-center gap-2 text-xs text-[#9AA5B4] cursor-pointer">

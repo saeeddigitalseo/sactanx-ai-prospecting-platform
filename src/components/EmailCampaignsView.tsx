@@ -15,6 +15,23 @@ export function EmailCampaignsView({ emails, leads, onRefresh }: EmailCampaignsV
   const leadMap = useMemo(() => new Map(leads.map((l) => [l.id, l])), [leads]);
   const [inspectEmail, setInspectEmail] = useState<EmailRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [processingDue, setProcessingDue] = useState(false);
+
+  async function runDueFollowUpProcessor() {
+    setProcessingDue(true);
+    try {
+      const res = await fetch('/api/outreach/process-followups', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Follow-up processor failed');
+      await onRefresh(
+        `Follow-up scheduler check complete: ${data.sentCount} due email(s) dispatched, ${data.cancelledCount} cancelled due to replies/opt-outs.`
+      );
+    } catch (err) {
+      await onRefresh(err instanceof Error ? err.message : 'Follow-up check failed');
+    } finally {
+      setProcessingDue(false);
+    }
+  }
 
   async function triggerFollowUp(emailId: string) {
     setBusyId(emailId);
@@ -68,6 +85,15 @@ export function EmailCampaignsView({ emails, leads, onRefresh }: EmailCampaignsV
             recipient replies. Any reply, objection, or unsubscribe stops all remaining follow-ups automatically.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => void runDueFollowUpProcessor()}
+          disabled={processingDue}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#2C3340] hover:bg-[#343D4C] border border-[#3E4859] text-xs font-semibold text-white disabled:opacity-50"
+        >
+          <Clock className="w-3.5 h-3.5 text-[#FF6A00]" />
+          {processingDue ? 'Checking Due Follow-Ups...' : 'Run Due Follow-Up Check'}
+        </button>
       </div>
 
       <div className="bg-[#252B35] border border-[#343D4C] rounded-lg overflow-hidden">

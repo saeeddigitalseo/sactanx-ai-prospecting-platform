@@ -16,6 +16,67 @@ function esc(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+interface RegionalContext {
+  phonePlaceholder: string;
+  currency: string;
+  sampleNamePlaceholder: string;
+  isPakistan: boolean;
+  isUk: boolean;
+  isEurope: boolean;
+}
+
+function getRegionalContext(country: string): RegionalContext {
+  const c = country.toLowerCase();
+  if (c.includes('pakistan')) {
+    return {
+      phonePlaceholder: '+92 300 XXXXXXX',
+      currency: 'PKR',
+      sampleNamePlaceholder: 'e.g. Tariq Mahmood',
+      isPakistan: true,
+      isUk: false,
+      isEurope: false,
+    };
+  }
+  if (c.includes('united kingdom') || c === 'uk' || c.includes('england') || c.includes('scotland')) {
+    return {
+      phonePlaceholder: '+44 20 XXXX XXXX',
+      currency: 'GBP',
+      sampleNamePlaceholder: 'e.g. Alex Carter',
+      isPakistan: false,
+      isUk: true,
+      isEurope: true,
+    };
+  }
+  if (/(germany|italy|france|spain|netherlands|ireland|switzerland|belgium|austria|portugal|sweden|poland)/.test(c)) {
+    return {
+      phonePlaceholder: '+49 / +39 / +31 ...',
+      currency: 'EUR',
+      sampleNamePlaceholder: 'e.g. Lukas Meyer',
+      isPakistan: false,
+      isUk: false,
+      isEurope: true,
+    };
+  }
+  if (c.includes('uae') || c.includes('emirates') || c.includes('dubai')) {
+    return {
+      phonePlaceholder: '+971 5X XXX XXXX',
+      currency: 'AED',
+      sampleNamePlaceholder: 'e.g. Omar Al Mansoori',
+      isPakistan: false,
+      isUk: false,
+      isEurope: false,
+    };
+  }
+  return {
+    phonePlaceholder: '+1 (XXX) XXX-XXXX',
+    currency: 'Local Currency',
+    sampleNamePlaceholder: 'e.g. Jordan Taylor',
+    isPakistan: false,
+    isUk: false,
+    isEurope: false,
+  };
+}
+
 interface CopyDeck {
   heroEyebrow: string;
   heroHeadline: string;
@@ -34,76 +95,76 @@ function buildGroundedCopyDeck(lead: Lead, brief: BusinessResearchBrief): CopyDe
   switch (brief.industryArchetype) {
     case 'real_estate':
       return {
-        heroEyebrow: `${areaOrCity} • Real Estate Advisory`,
-        heroHeadline: `Local Property Guidance in ${lead.area || lead.city}`,
+        heroEyebrow: `${areaOrCity} • Bespoke Property Advisory`,
+        heroHeadline: `Unlock the Right Property in ${lead.area || lead.city} — Guided by Local Specialists`,
         heroSubheadline:
           lead.description ||
-          `${lead.businessName} assists buyers, sellers, and tenants across ${areaOrCity} with transparent residential and commercial property consultations.`,
-        primaryCtaLabel: 'Explore Properties',
+          `Whether you are buying a standout home, letting a residence, or positioning your property for top market value in ${areaOrCity}, ${lead.businessName} pairs local street-level expertise with fast, transparent representation.`,
+        primaryCtaLabel: 'Explore Curated Properties',
         primaryCtaHref: 'properties.html',
-        secondaryCtaLabel: 'Request Consultation',
-        secondaryCtaHref: 'contact.html',
-        aboutLead: `${lead.businessName} focuses on practical, neighborhood-first property representation in ${areaOrCity}, helping families and investors navigate buying, selling, and renting with clarity.`,
-        ctaBandTitle: `Planning to Buy, Sell, or Rent in ${lead.area || lead.city}?`,
-        ctaBandBody: `Share your property requirements with ${lead.businessName} to discuss current opportunities and next steps.`,
+        secondaryCtaLabel: 'Book a Free Valuation',
+        secondaryCtaHref: 'sell.html',
+        aboutLead: `${lead.businessName} represents buyers, sellers, and landlords across ${areaOrCity} with clear advice, responsive communication, and genuine local insight.`,
+        ctaBandTitle: `Ready to Make Your Next Property Move in ${lead.area || lead.city}?`,
+        ctaBandBody: `Tell ${lead.businessName} what you want to buy, sell, or let — and get a tailored local shortlist directly from our advisory desk.`,
       };
     case 'restaurant':
       return {
-        heroEyebrow: `${areaOrCity} • Family Dining & Hospitality`,
-        heroHeadline: `Warm Dining & Fresh Flavors at ${lead.businessName}`,
+        heroEyebrow: `${areaOrCity} • Hospitality & Dining`,
+        heroHeadline: `Fresh Flavors & Warm Dining at ${lead.businessName}`,
         heroSubheadline:
           lead.description ||
           `Experience welcoming hospitality and freshly prepared dishes in ${areaOrCity} — crafted for family gatherings, evening dinners, and special occasions.`,
         primaryCtaLabel: 'Reserve a Table',
         primaryCtaHref: 'reservations.html',
-        secondaryCtaLabel: 'View Sample Menu',
+        secondaryCtaLabel: 'Explore Sample Menu',
         secondaryCtaHref: 'menu.html',
-        aboutLead: `Located in ${areaOrCity}, ${lead.businessName} brings together traditional recipes, attentive hospitality, and a comfortable setting for families and friends.`,
-        ctaBandTitle: `Hosting Dinner in ${lead.area || lead.city}?`,
-        ctaBandBody: `Request a table reservation or enquire about group dining and takeaway platters directly with our team.`,
+        aboutLead: `Located in ${areaOrCity}, ${lead.businessName} brings together authentic kitchen craft, attentive hospitality, and a comfortable setting for families and friends.`,
+        ctaBandTitle: `Planning Dinner or a Family Gathering in ${lead.area || lead.city}?`,
+        ctaBandBody: `Request a table reservation or enquire about group dining directly with our hospitality team.`,
       };
     case 'dental':
       return {
         heroEyebrow: `${areaOrCity} • Dental Care & Orthodontics`,
-        heroHeadline: `Modern, Gentle Dental Care in ${lead.area || lead.city}`,
+        heroHeadline: `Calm, Modern Dental Care in ${lead.area || lead.city}`,
         heroSubheadline:
           lead.description ||
-          `${lead.businessName} provides calm, patient-centered preventative, cosmetic, and orthodontic dentistry for individuals and families in ${areaOrCity}.`,
+          `${lead.businessName} provides patient-centered preventative, cosmetic, and orthodontic dentistry for individuals and families in ${areaOrCity}.`,
         primaryCtaLabel: 'Book Appointment',
         primaryCtaHref: 'appointments.html',
         secondaryCtaLabel: 'Explore Treatments',
         secondaryCtaHref: 'treatments.html',
-        aboutLead: `At ${lead.businessName} in ${areaOrCity}, every visit is designed around clear communication, clinical hygiene, and comfortable dental care tailored to your needs.`,
+        aboutLead: `At ${lead.businessName} in ${areaOrCity}, every visit is designed around clear communication, strict clinical hygiene, and comfortable care tailored to your dental health.`,
         ctaBandTitle: `Ready to Schedule Your Dental Visit?`,
         ctaBandBody: `Send an appointment request online or connect with our clinic desk in ${lead.area || lead.city} for convenient timings.`,
       };
     case 'automotive':
       return {
-        heroEyebrow: `${areaOrCity} • Automotive Diagnostics & Maintenance`,
-        heroHeadline: `Dependable Vehicle Care & Diagnostics in ${lead.area || lead.city}`,
+        heroEyebrow: `${areaOrCity} • Diagnostics & Mechanical Care`,
+        heroHeadline: `Precision Vehicle Diagnostics & Service in ${lead.area || lead.city}`,
         heroSubheadline:
           lead.description ||
-          `${lead.businessName} delivers structured mechanical maintenance, computerized fault diagnostics, and safety inspections for drivers in ${areaOrCity}.`,
-        primaryCtaLabel: 'Book Inspection',
+          `${lead.businessName} delivers structured mechanical maintenance, computerized fault diagnostics, and transparent safety inspections for drivers in ${areaOrCity}.`,
+        primaryCtaLabel: 'Book Vehicle Inspection',
         primaryCtaHref: 'booking.html',
-        secondaryCtaLabel: 'View Services',
+        secondaryCtaLabel: 'Inspect Capabilities',
         secondaryCtaHref: 'services.html',
-        aboutLead: `${lead.businessName} serves vehicle owners in ${areaOrCity} with transparent diagnostic inspections and reliable maintenance workflows before any repair begins.`,
-        ctaBandTitle: `Need a Diagnostic Check or Periodic Service?`,
-        ctaBandBody: `Schedule an inspection slot with ${lead.businessName} and receive a clear assessment of your vehicle.`,
+        aboutLead: `${lead.businessName} serves vehicle owners in ${areaOrCity} with methodical diagnostic inspections and clear written assessments before any repair begins.`,
+        ctaBandTitle: `Need a Diagnostic Scan or Periodic Maintenance?`,
+        ctaBandBody: `Schedule an inspection bay slot with ${lead.businessName} for a clear, honest evaluation of your vehicle.`,
       };
     case 'legal_advisory':
       return {
-        heroEyebrow: `${areaOrCity} • Corporate Tax & Legal Counsel`,
-        heroHeadline: `Structured Corporate Tax & Legal Advisory in ${lead.city}`,
+        heroEyebrow: `${areaOrCity} • Corporate Tax & Legal Advisory`,
+        heroHeadline: `Structured Corporate Tax & Legal Counsel in ${lead.city}`,
         heroSubheadline:
           lead.description ||
-          `${lead.businessName} advises founders, SMEs, and growing enterprises across ${areaOrCity} on company registration, tax compliance, and commercial contracts.`,
-        primaryCtaLabel: 'Request Consultation',
+          `${lead.businessName} advises founders, SMEs, and growing enterprises across ${areaOrCity} on company registration, tax compliance, and commercial agreements.`,
+        primaryCtaLabel: 'Request Confidential Briefing',
         primaryCtaHref: 'consultation.html',
         secondaryCtaLabel: 'Practice Areas',
         secondaryCtaHref: 'practice-areas.html',
-        aboutLead: `Operating from ${areaOrCity}, ${lead.businessName} combines methodical regulatory compliance with clear business-oriented advisory for founders and management teams.`,
+        aboutLead: `Operating from ${areaOrCity}, ${lead.businessName} combines methodical regulatory compliance with concise, business-oriented advisory for founders and management teams.`,
         ctaBandTitle: `Discuss Your Corporate or Tax Compliance Requirements`,
         ctaBandBody: `Submit a confidential consultation request to schedule an initial briefing with ${lead.businessName}.`,
       };
@@ -125,12 +186,18 @@ function buildGroundedCopyDeck(lead: Lead, brief: BusinessResearchBrief): CopyDe
   }
 }
 
-async function maybeEnrichCopyWithGemini(lead: Lead, brief: BusinessResearchBrief, fallback: CopyDeck): Promise<{ copy: CopyDeck; engine: string }> {
+async function maybeEnrichCopyWithGemini(
+  lead: Lead,
+  brief: BusinessResearchBrief,
+  fallback: CopyDeck
+): Promise<{ copy: CopyDeck; engine: string }> {
   const cfg = getAppConfig();
   if (!cfg.geminiApiKey) return { copy: fallback, engine: 'sactanx-industry-generator' };
 
   try {
-    const prompt = `Write concise, agency-grade website hero and CTA copy for "${lead.businessName}" (${lead.businessCategory} in ${lead.area ? `${lead.area}, ` : ''}${lead.city}, ${lead.country}).
+    const prompt = `Write concise, agency-grade website hero and CTA copy for "${lead.businessName}" (${lead.businessCategory} in ${
+      lead.area ? `${lead.area}, ` : ''
+    }${lead.city}, ${lead.country}).
 STRICT RULES:
 - Use ONLY verified facts: ${JSON.stringify(brief.verifiedFactsUsed)}.
 - NEVER invent years in business, star ratings, testimonials, awards, or prices.
@@ -169,14 +236,14 @@ STRICT RULES:
       }
     }
   } catch {
-    // Use grounded copy deck
+    // Keep grounded copy deck on error
   }
   return { copy: fallback, engine: 'sactanx-industry-generator' };
 }
 
 function buildStylesCss(theme: IndustryThemeConfig): string {
   const ds = theme.designSystem;
-  return `/* SactanX Prototype Design System — ${ds.paletteName} (${ds.archetype}) */
+  return `/* SactanX Prototype Design System — ${ds.paletteName} (${ds.archetype} / ${theme.heroLayout}) */
 :root {
   --bg-primary: ${ds.bgPrimary};
   --bg-secondary: ${ds.bgSecondary};
@@ -246,6 +313,21 @@ a { color: inherit; text-decoration: none; }
   margin-right: 0.5rem;
 }
 
+.utility-strip {
+  background: var(--ink-primary);
+  color: #E2E8F0;
+  font-size: 0.8rem;
+  padding: 0.45rem 0;
+}
+.utility-strip__inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+.utility-strip a { color: #FFFFFF; font-weight: 600; text-decoration: underline; }
+
 .container {
   max-width: 1180px;
   margin: 0 auto;
@@ -259,6 +341,20 @@ a { color: inherit; text-decoration: none; }
   top: 0;
   z-index: 50;
 }
+.site-header--classic {
+  border-bottom: 2px solid var(--ink-primary);
+}
+.site-header--industrial {
+  background: #161A20;
+  border-bottom: 1px solid #2A313D;
+}
+.site-header--industrial .brand-mark__name { color: #FFFFFF; }
+.site-header--industrial .brand-mark__loc { color: #94A3B8; }
+.site-header--industrial .main-nav a { color: #CBD5E1; }
+.site-header--industrial .main-nav a:hover,
+.site-header--industrial .main-nav a[aria-current="page"] { background: #232934; color: #F59E0B; }
+.site-header--industrial .nav-toggle { color: #FFFFFF; border-color: #3B4454; }
+
 .site-header__inner {
   display: flex;
   align-items: center;
@@ -273,7 +369,7 @@ a { color: inherit; text-decoration: none; }
 }
 .brand-mark__name {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 1.22rem;
   font-weight: 700;
   color: var(--ink-primary);
   letter-spacing: -0.01em;
@@ -327,7 +423,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.8rem 1.45rem;
   border-radius: var(--radius);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   border: 1px solid transparent;
   cursor: pointer;
   transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
@@ -343,28 +439,232 @@ a { color: inherit; text-decoration: none; }
   border-color: var(--ink-primary);
 }
 .btn-outline:hover { background: var(--bg-secondary); }
+.btn-outline-light {
+  background: transparent;
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.btn-outline-light:hover { background: rgba(255, 255, 255, 0.1); }
 .btn-whatsapp {
   background: #1B7A43;
   color: #FFFFFF;
 }
 .btn-whatsapp:hover { opacity: 0.92; }
 
+/* Distinct Hero Architectures per Industry */
 .hero {
-  padding: 4.5rem 0 4rem;
+  padding: 4rem 0;
   border-bottom: 1px solid var(--border);
 }
+
+/* 1. REAL ESTATE — Editorial Architectural Layout + Quick-Intent Pathway Bar */
+.hero--editorial {
+  padding: 3.25rem 0 0;
+  background: var(--bg-primary);
+}
+.editorial-top {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 2.5rem;
+  align-items: end;
+  padding-bottom: 2.25rem;
+}
+.editorial-banner {
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  margin-bottom: -1px;
+}
+.editorial-banner img {
+  width: 100%;
+  aspect-ratio: 21 / 8;
+  object-fit: cover;
+}
+.intent-strip {
+  background: var(--ink-primary);
+  color: #FFFFFF;
+  border-top: 3px solid var(--accent);
+}
+.intent-strip__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.intent-strip__item {
+  padding: 1.35rem 1.25rem;
+  border-right: 1px solid rgba(255,255,255,0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  transition: background-color 0.15s ease;
+}
+.intent-strip__item:last-child { border-right: none; }
+.intent-strip__item:hover { background: rgba(255,255,255,0.06); }
+.intent-strip__kicker { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: #D9A074; font-weight: 700; }
+.intent-strip__title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: #FFFFFF; }
+.intent-strip__desc { font-size: 0.82rem; color: #CBD5E1; }
+
+/* 2. RESTAURANT — Warm Espresso Framed Hospitality Hero + Typographic Menu Preview */
+.hero--hospitality {
+  background: #201713;
+  color: #FBF7F0;
+  padding: 4.25rem 0;
+}
+.hero--hospitality .eyebrow { color: #F59E0B; }
+.hero--hospitality .lead-copy { color: #DECFC3; }
+.hospitality-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  align-items: center;
+}
+.hospitality-frame {
+  padding: 0.75rem;
+  background: #2C211C;
+  border: 1px solid #4A382F;
+  border-radius: var(--radius);
+}
+.hospitality-frame img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: calc(var(--radius) - 4px);
+}
+.menu-board {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2rem;
+}
+.menu-board__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2.5rem;
+}
+.menu-row {
+  padding-bottom: 1rem;
+  border-bottom: 1px dashed var(--border);
+}
+.menu-row__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.menu-row__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--ink-primary);
+}
+.menu-row__price {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.menu-row p { margin: 0.3rem 0 0; font-size: 0.88rem; color: var(--ink-muted); }
+
+/* 3. DENTAL CLINIC — Calm Clinical Open Hero + 3-Pillar Standards Bar */
+.hero--clinical {
+  background: var(--surface);
+  padding: 3.75rem 0 3.25rem;
+}
+.clinical-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+.clinical-pillar {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 1.15rem 1.25rem;
+}
+.clinical-pillar strong { display: block; font-size: 0.95rem; color: var(--ink-primary); margin-bottom: 0.25rem; }
+.clinical-pillar span { font-size: 0.86rem; color: var(--ink-muted); }
+
+/* 4. AUTOMOTIVE — Dark Graphite Technical Hero + 4-Step Workshop Workflow */
 .hero--industrial {
   background: #161A20;
   color: #FFFFFF;
+  padding: 4.25rem 0;
+  border-bottom: 3px solid var(--accent);
 }
 .hero--industrial .eyebrow { color: #F59E0B; }
 .hero--industrial .lead-copy { color: #CBD5E1; }
-.hero--industrial .btn-outline { color: #FFFFFF; border-color: #64748B; }
-.hero--industrial .btn-outline:hover { background: rgba(255,255,255,0.08); }
+.industrial-accent-box {
+  border-left: 4px solid var(--accent);
+  padding-left: 1.5rem;
+}
+.workflow-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.workflow-step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 1.35rem;
+}
+.workflow-step__num {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 0.65rem;
+}
+
+/* 5. LEGAL & TAX ADVISORY — Institutional Asymmetric Hero + Numbered Practice Index */
+.hero--classic {
+  background: var(--bg-primary);
+  padding: 4rem 0 3.5rem;
+}
+.classic-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 2.75rem;
+  align-items: start;
+}
+.classic-headline-wrap {
+  border-left: 3px solid var(--accent);
+  padding-left: 1.5rem;
+}
+.classic-briefing-card {
+  background: var(--ink-primary);
+  color: #FFFFFF;
+  padding: 2rem;
+  border-radius: var(--radius);
+  border-top: 3px solid var(--accent);
+}
+.classic-briefing-card p { color: #CBD5E1; font-size: 0.92rem; }
+.practice-index {
+  border-top: 1px solid var(--ink-primary);
+}
+.practice-row {
+  display: grid;
+  grid-template-columns: 72px 1.2fr 2fr;
+  gap: 1.5rem;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--border);
+  align-items: baseline;
+}
+.practice-row__num {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--accent);
+  font-weight: 700;
+}
 
 .hero__grid {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: 1.08fr 0.92fr;
   gap: 3rem;
   align-items: center;
 }
@@ -375,7 +675,7 @@ a { color: inherit; text-decoration: none; }
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--accent);
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.8rem;
 }
 h1, h2, h3 {
   font-family: var(--font-display);
@@ -383,12 +683,12 @@ h1, h2, h3 {
   margin-top: 0;
   letter-spacing: -0.015em;
 }
-h1 { font-size: clamp(2rem, 4vw, 3.1rem); margin-bottom: 1rem; }
-h2 { font-size: clamp(1.5rem, 2.8vw, 2.15rem); margin-bottom: 0.75rem; }
-h3 { font-size: 1.2rem; margin-bottom: 0.5rem; }
+h1 { font-size: clamp(2rem, 3.8vw, 3.05rem); margin-bottom: 1rem; }
+h2 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); margin-bottom: 0.75rem; }
+h3 { font-size: 1.18rem; margin-bottom: 0.5rem; }
 
 .lead-copy {
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   color: var(--ink-muted);
   margin-bottom: 1.75rem;
   max-width: 60ch;
@@ -400,6 +700,7 @@ h3 { font-size: 1.2rem; margin-bottom: 0.5rem; }
   align-items: center;
 }
 .hero__media {
+  position: relative;
   border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--border);
@@ -409,6 +710,101 @@ h3 { font-size: 1.2rem; margin-bottom: 0.5rem; }
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
+  transition: transform 0.35s ease;
+}
+.hero__media:hover img {
+  transform: scale(1.02);
+}
+.hero-float-card {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  background: rgba(26, 34, 43, 0.92);
+  color: #FFFFFF;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--accent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.84rem;
+}
+.hero-finder {
+  margin-top: 1.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+.hero-finder__tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+}
+.hero-finder__tab {
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hero-finder__tab.is-active {
+  background: var(--ink-primary);
+  color: #FFFFFF;
+  border-color: var(--ink-primary);
+}
+.hero-finder__controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 0.65rem;
+  align-items: center;
+}
+.hero-finder__controls select,
+.hero-finder__controls input {
+  width: 100%;
+  padding: 0.68rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 0.88rem;
+  background: var(--bg-primary);
+  color: var(--ink-primary);
+}
+.trust-strip {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 1.1rem 0;
+}
+.trust-strip__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+.trust-strip__item {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.trust-strip__item strong {
+  color: var(--ink-primary);
+  font-size: 0.92rem;
+}
+.card {
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 .section { padding: 4rem 0; }
@@ -450,13 +846,13 @@ h3 { font-size: 1.2rem; margin-bottom: 0.5rem; }
   object-fit: cover;
   border-bottom: 1px solid var(--border);
 }
-.card__body { padding: 1.35rem; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
-.card p { color: var(--ink-muted); margin: 0.25rem 0 0; font-size: 0.95rem; }
+.card__body { padding: 1.35rem; display: flex; flex-direction: column; gap: 0.45rem; flex: 1; }
+.card p { color: var(--ink-muted); margin: 0.25rem 0 0; font-size: 0.94rem; }
 
 .placeholder-tag {
   display: inline-block;
   align-self: flex-start;
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -512,7 +908,23 @@ h3 { font-size: 1.2rem; margin-bottom: 0.5rem; }
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
-.info-list strong { display: block; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-bottom: 0.2rem; }
+.info-list strong { display: block; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-bottom: 0.2rem; }
+
+.check-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+.check-list li::before {
+  content: '✓ ';
+  color: var(--accent);
+  font-weight: 700;
+}
 
 .form-card {
   background: var(--surface);
@@ -603,8 +1015,22 @@ h3 { font-size: 1.2rem; margin-bottom: 0.5rem; }
 }
 
 @media (max-width: 960px) {
-  .hero__grid, .grid-3, .footer-grid { grid-template-columns: 1fr; }
-  .grid-2 { grid-template-columns: 1fr; }
+  .hero__grid,
+  .editorial-top,
+  .hospitality-grid,
+  .classic-grid,
+  .grid-3,
+  .grid-2,
+  .clinical-pillars,
+  .workflow-strip,
+  .menu-board__grid,
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
+  .intent-strip__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .intent-strip__item { border-bottom: 1px solid rgba(255,255,255,0.12); }
+  .practice-row { grid-template-columns: 1fr; gap: 0.4rem; }
+  .editorial-banner img { aspect-ratio: 16 / 9; }
 }
 @media (max-width: 780px) {
   .nav-toggle { display: inline-flex; }
@@ -620,14 +1046,20 @@ h3 { font-size: 1.2rem; margin-bottom: 0.5rem; }
     align-items: stretch;
     padding: 0.75rem 1.25rem 1.25rem;
   }
+  .site-header--industrial .main-nav {
+    background: #161A20;
+    border-bottom-color: #2A313D;
+  }
   .main-nav.is-open { display: flex; }
   .form-row { grid-template-columns: 1fr; }
-  .hero { padding: 2.75rem 0 2.5rem; }
+  .intent-strip__grid { grid-template-columns: 1fr; }
+  .hero, .hero--hospitality, .hero--industrial, .hero--classic, .hero--clinical { padding: 2.5rem 0; }
 }
 `;
 }
 
-function buildAppJs(slug: string): string {
+function buildAppJs(slug: string, theme: IndustryThemeConfig): string {
+  const ds = theme.designSystem;
   return `// SactanX Interactive Prototype Script (${slug})
 (function () {
   var toggle = document.querySelector('[data-nav-toggle]');
@@ -639,21 +1071,70 @@ function buildAppJs(slug: string): string {
     });
   }
 
-  // Interactive filter buttons (Properties, Menu, etc.)
+  // Graceful offline image fallback so layouts never break if external stock photo is blocked
+  var fallbackSvg = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">' +
+    '<rect width="800" height="500" fill="${ds.bgSecondary}"/>' +
+    '<rect x="32" y="32" width="736" height="436" fill="none" stroke="${ds.border}" stroke-width="2"/>' +
+    '<text x="400" y="242" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="600" fill="${ds.inkPrimary}">Visual Concept Placeholder</text>' +
+    '<text x="400" y="274" text-anchor="middle" font-family="sans-serif" font-size="14" fill="${ds.inkMuted}">Replace with verified business photography upon launch</text>' +
+    '</svg>'
+  );
+  document.querySelectorAll('img').forEach(function (img) {
+    img.addEventListener('error', function () {
+      if (img.getAttribute('data-fallback-applied')) return;
+      img.setAttribute('data-fallback-applied', '1');
+      img.src = fallbackSvg;
+    });
+  });
+
+  // Interactive Hero Intent Switcher (Buy / Rent / Sell -> navigates directly with filter hash)
+  var heroTabs = document.querySelectorAll('[data-hero-tab]');
+  var heroGo = document.querySelector('[data-hero-go]');
+  var selectedIntent = 'buy';
+  if (heroTabs.length) {
+    heroTabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        selectedIntent = tab.getAttribute('data-hero-tab') || 'buy';
+        heroTabs.forEach(function (t) { t.classList.remove('is-active'); });
+        tab.classList.add('is-active');
+      });
+    });
+  }
+  if (heroGo) {
+    heroGo.addEventListener('click', function () {
+      if (selectedIntent === 'sell') {
+        window.location.href = 'sell.html';
+      } else if (selectedIntent === 'rent') {
+        window.location.href = 'properties.html#rent';
+      } else {
+        window.location.href = 'properties.html#buy';
+      }
+    });
+  }
+
+  // Interactive filter buttons (Properties, Menu, Treatments)
   var filterBtns = document.querySelectorAll('[data-filter-btn]');
   var filterCards = document.querySelectorAll('[data-filter-category]');
+  function applyFilter(cat) {
+    filterBtns.forEach(function (b) {
+      b.classList.toggle('is-active', b.getAttribute('data-filter-btn') === cat);
+    });
+    filterCards.forEach(function (card) {
+      var cardCat = card.getAttribute('data-filter-category');
+      card.style.display = (cat === 'all' || cardCat === cat) ? '' : 'none';
+    });
+  }
   if (filterBtns.length && filterCards.length) {
     filterBtns.forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var cat = btn.getAttribute('data-filter-btn');
-        filterBtns.forEach(function (b) { b.classList.remove('is-active'); });
-        btn.classList.add('is-active');
-        filterCards.forEach(function (card) {
-          var cardCat = card.getAttribute('data-filter-category');
-          card.style.display = (cat === 'all' || cardCat === cat) ? '' : 'none';
-        });
+        applyFilter(btn.getAttribute('data-filter-btn'));
       });
     });
+    var hashCat = (window.location.hash || '').replace('#', '');
+    if (hashCat === 'buy' || hashCat === 'rent' || hashCat === 'commercial') {
+      applyFilter(hashCat);
+    }
   }
 
   // Demo Enquiry / Reservation / Booking Forms
@@ -677,7 +1158,7 @@ function buildAppJs(slug: string): string {
       })
         .then(function () {
           if (statusEl) {
-            statusEl.textContent = 'Demo enquiry received! In the live production website, this request is routed directly to the business email and WhatsApp desk.';
+            statusEl.textContent = 'Demo enquiry received! In the live production website, this request routes directly to your business email and WhatsApp desk.';
             statusEl.classList.add('is-visible');
           }
           form.reset();
@@ -702,22 +1183,29 @@ function buildWhatsappHref(lead: Lead): string | null {
   return `https://wa.me/${digits}?text=${text}`;
 }
 
-function renderEnquiryFormHtml(formType: string, heading: string, serviceOptions: string[], extraFieldLabel?: string): string {
+function renderEnquiryFormHtml(
+  lead: Lead,
+  formType: string,
+  heading: string,
+  serviceOptions: string[],
+  extraFieldLabel?: string
+): string {
+  const reg = getRegionalContext(lead.country);
   const optionsHtml = serviceOptions.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
   return `
   <div class="form-card">
     <span class="placeholder-tag">Interactive Demo Form</span>
     <h3>${esc(heading)}</h3>
-    <p style="color:var(--ink-muted);margin-bottom:1.25rem;font-size:0.92rem;">Demo submission mode — upon launch, submissions route directly to your official business inbox and WhatsApp.</p>
+    <p style="color:var(--ink-muted);margin-bottom:1.25rem;font-size:0.92rem;">Demo submission mode — upon launch, submissions route directly to your official business inbox and WhatsApp desk.</p>
     <form data-demo-form="${esc(formType)}">
       <div class="form-row">
         <div class="field">
           <label for="name-${esc(formType)}">Your Full Name</label>
-          <input id="name-${esc(formType)}" name="name" type="text" required placeholder="e.g. Alex Carter" />
+          <input id="name-${esc(formType)}" name="name" type="text" required placeholder="${esc(reg.sampleNamePlaceholder)}" />
         </div>
         <div class="field">
           <label for="phone-${esc(formType)}">Phone / WhatsApp Number</label>
-          <input id="phone-${esc(formType)}" name="phone" type="tel" required placeholder="+44 / +49 / +31 ..." />
+          <input id="phone-${esc(formType)}" name="phone" type="tel" required placeholder="${esc(reg.phonePlaceholder)}" />
         </div>
       </div>
       <div class="form-row">
@@ -740,6 +1228,66 @@ function renderEnquiryFormHtml(formType: string, heading: string, serviceOptions
   </div>`;
 }
 
+function getSampleMenuItems(lead: Lead): Array<{ cat: string; name: string; desc: string }> {
+  const reg = getRegionalContext(lead.country);
+  const combined = `${lead.businessName} ${lead.businessCategory} ${lead.description || ''}`.toLowerCase();
+  const isSouthAsian =
+    reg.isPakistan || /(tandoor|bbq|tikka|karahi|handi|biryani|desi|pakistani|indian|kebab|naan)/.test(combined);
+  const isItalian = /(trattoria|pasta|italian|pizza|milano|osteria|bistro)/.test(combined);
+
+  if (isSouthAsian) {
+    return [
+      { cat: 'starters', name: 'Charcoal Seekh Kebab & Starters [Sample Dish]', desc: `Placeholder slot for freshly grilled starters, chutneys, and verified ${reg.currency} pricing.` },
+      { cat: 'starters', name: 'Crisp Samosa & Appetizer Platter [Sample Dish]', desc: 'Placeholder slot for shareable family table appetizers and seasonal soups.' },
+      { cat: 'mains', name: 'Traditional Chicken / Mutton Karahi [Sample Dish]', desc: 'Placeholder slot for signature wok-prepared handi and karahi dishes with spice notes.' },
+      { cat: 'mains', name: 'Aromatic Dum Biryani & Pulao [Sample Dish]', desc: 'Placeholder slot for house rice specialties and traditional curries.' },
+      { cat: 'grill', name: 'Live Charcoal BBQ & Tandoor Platter [Sample Dish]', desc: 'Placeholder slot for mixed grill platters, malai boti, and freshly baked tandoor naan.' },
+      { cat: 'drinks', name: 'Kashmiri Chai, Fresh Lassi & Desserts [Sample Dish]', desc: 'Placeholder slot for house sweets, kheer, chai, and refreshing drinks.' },
+    ];
+  }
+  if (isItalian) {
+    return [
+      { cat: 'starters', name: 'Artisan Antipasti & Seasonal Starters [Sample Dish]', desc: `Placeholder slot for house starters, allergen notes, and verified ${reg.currency} pricing.` },
+      { cat: 'starters', name: 'Freshly Baked Focaccia & Small Plates [Sample Dish]', desc: 'Placeholder slot for shareable table starters and chef specials.' },
+      { cat: 'mains', name: 'Handmade Seasonal Pasta [Sample Dish]', desc: 'Placeholder slot for signature house pasta and regional classics.' },
+      { cat: 'mains', name: 'Chef Signature Main Course [Sample Dish]', desc: 'Placeholder slot for meat, seafood, and vegetarian mains cooked to order.' },
+      { cat: 'grill', name: 'Wood-Fired & Slow-Roasted Specials [Sample Dish]', desc: 'Placeholder slot for grill dishes, seasonal sides, and dietary options.' },
+      { cat: 'drinks', name: 'House Desserts, Espresso & Drinks [Sample Dish]', desc: 'Placeholder slot for artisanal desserts, coffee, and curated pairings.' },
+    ];
+  }
+  return [
+    { cat: 'starters', name: 'House Starters & Small Plates [Sample Dish]', desc: `Placeholder slot for kitchen starters, dietary tags, and verified ${reg.currency} pricing.` },
+    { cat: 'starters', name: 'Seasonal Soup & Fresh Salad [Sample Dish]', desc: 'Placeholder slot for freshly prepared light dishes.' },
+    { cat: 'mains', name: 'Signature House Entree [Sample Dish]', desc: 'Placeholder slot for chef-recommended main courses.' },
+    { cat: 'mains', name: 'Family Sharing Platter [Sample Dish]', desc: 'Placeholder slot for group dining platters and house classics.' },
+    { cat: 'grill', name: 'Flame-Grilled Specialties & Sides [Sample Dish]', desc: 'Placeholder slot for grill items and freshly prepared accompaniments.' },
+    { cat: 'drinks', name: 'House Desserts & Fresh Beverages [Sample Dish]', desc: 'Placeholder slot for desserts, hot beverages, and mocktails.' },
+  ];
+}
+
+function getSampleRealEstateListings(lead: Lead, theme: IndustryThemeConfig) {
+  const reg = getRegionalContext(lead.country);
+  const loc = lead.area || lead.city;
+  if (reg.isPakistan) {
+    return [
+      { cat: 'buy', title: `5 & 10 Marla Residential Plots — ${loc}`, meta: 'Residential Sale • Plot dimensions, sector & PKR price supplied by agency', img: theme.cardImages[0] },
+      { cat: 'buy', title: `10 Marla & 1 Kanal Family Houses — ${loc}`, meta: 'Residential Sale • Verified bedrooms, floor plan & PKR demand placeholder', img: theme.cardImages[1] },
+      { cat: 'rent', title: `Upper / Lower Residential Portions — ${lead.city}`, meta: 'Residential Rental • Monthly PKR rent & availability supplied by agency', img: theme.cardImages[1] },
+      { cat: 'commercial', title: `Commercial Plaza Shops & Offices — ${loc}`, meta: 'Commercial • Prime boulevard frontage & investment details placeholder', img: theme.cardImages[2] },
+      { cat: 'buy', title: `Corner & Park-Facing Investment Plots — ${lead.city}`, meta: 'Investment • Transfer status & verified pricing supplied on request', img: theme.cardImages[0] },
+      { cat: 'rent', title: `Executive Commercial Office Suite — ${lead.city}`, meta: 'Commercial Rental • Floor size & lease terms placeholder', img: theme.cardImages[2] },
+    ];
+  }
+  return [
+    { cat: 'buy', title: `2-Bedroom Period Apartment — ${loc}`, meta: `Residential Sale • Floor area & ${reg.currency} guide price supplied by agency`, img: theme.cardImages[0] },
+    { cat: 'buy', title: `Family Townhouse — ${loc}`, meta: 'Residential Sale • Verified photos, floor plan & inspection details placeholder', img: theme.cardImages[1] },
+    { cat: 'rent', title: `Modern City Flat to Let — ${lead.city}`, meta: `Residential Rental • Monthly ${reg.currency} rent & availability supplied by agency`, img: theme.cardImages[1] },
+    { cat: 'commercial', title: `High-Street Retail / Studio Unit — ${loc}`, meta: 'Commercial • Lease terms & floor area supplied upon launch', img: theme.cardImages[2] },
+    { cat: 'buy', title: `Investment Residence — ${lead.city}`, meta: 'Residential Investment • Asking price & details supplied by brokerage', img: theme.cardImages[0] },
+    { cat: 'rent', title: `Managed Office Floor — ${lead.city}`, meta: 'Commercial Letting • Lease terms placeholder', img: theme.cardImages[2] },
+  ];
+}
+
 function renderShell(params: {
   lead: Lead;
   brief: BusinessResearchBrief;
@@ -749,7 +1297,7 @@ function renderShell(params: {
   metaDescription: string;
   bodyHtml: string;
 }): string {
-  const { lead, theme, page, allPages, metaDescription, bodyHtml } = params;
+  const { lead, brief, theme, page, allPages, metaDescription, bodyHtml } = params;
   const loc = [lead.area, lead.city].filter(Boolean).join(', ');
   const waHref = buildWhatsappHref(lead);
   const navLinks = allPages
@@ -760,6 +1308,20 @@ function renderShell(params: {
     .join('\n          ');
 
   const footerLinks = allPages.map((p) => `<li><a href="${esc(p.filename)}">${esc(p.navLabel)}</a></li>`).join('\n            ');
+
+  const headerModifier =
+    theme.heroLayout === 'industrial'
+      ? 'site-header site-header--industrial'
+      : theme.heroLayout === 'classic'
+        ? 'site-header site-header--classic'
+        : 'site-header';
+
+  const utilityStrip =
+    brief.industryArchetype === 'dental'
+      ? `<div class="utility-strip"><div class="container utility-strip__inner"><span>Patient Desk • ${esc(loc)}${lead.phone ? ` • Call ${esc(lead.phone)}` : ''}</span><a href="appointments.html">Book an Appointment →</a></div></div>`
+      : brief.industryArchetype === 'restaurant'
+        ? `<div class="utility-strip"><div class="container utility-strip__inner"><span>${esc(lead.address || `${loc}, ${lead.country}`)}</span><a href="reservations.html">Reserve Your Table →</a></div></div>`
+        : '';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -774,7 +1336,7 @@ function renderShell(params: {
   <link rel="stylesheet" href="${esc(theme.googleFontsHref)}" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body data-archetype="${esc(brief.industryArchetype)}" data-layout="${esc(theme.heroLayout)}">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <div class="concept-banner" role="note" aria-label="Prototype disclosure">
@@ -786,8 +1348,8 @@ function renderShell(params: {
       <div>Staging Preview Only • Not an Official Live Site</div>
     </div>
   </div>
-
-  <header class="site-header">
+  ${utilityStrip}
+  <header class="${headerModifier}">
     <div class="container site-header__inner">
       <a class="brand-mark" href="index.html">
         <span class="brand-mark__name">${esc(lead.businessName)}</span>
@@ -847,107 +1409,88 @@ function renderShell(params: {
 </html>`;
 }
 
-function renderPageBody(params: {
+function renderIndustryHomePage(params: {
   lead: Lead;
   brief: BusinessResearchBrief;
   theme: IndustryThemeConfig;
   copy: CopyDeck;
-  page: SitemapPagePlan;
 }): string {
-  const { lead, brief, theme, copy, page } = params;
+  const { lead, brief, theme, copy } = params;
   const loc = [lead.area, lead.city].filter(Boolean).join(', ');
   const waHref = buildWhatsappHref(lead);
-  const serviceNames = brief.inferredServices.map((s) => s.name);
 
-  // HOME PAGE (tailored per industry archetype)
-  if (page.filename === 'index.html') {
-    const heroClass = theme.heroLayout === 'industrial' ? 'hero hero--industrial' : 'hero';
-    const serviceCards = brief.inferredServices
-      .slice(0, 6)
-      .map(
-        (srv) => `
-      <article class="card">
-        <div>
-          ${srv.isPlaceholder ? '<span class="placeholder-tag">Sample Scope Placeholder</span>' : '<span class="placeholder-tag">Core Service</span>'}
-          <h3>${esc(srv.name)}</h3>
-          <p>${esc(srv.description)}</p>
-        </div>
-      </article>`
-      )
-      .join('');
-
-    const showcaseTitle =
-      brief.industryArchetype === 'real_estate'
-        ? `Sample Property Categories in ${lead.area || lead.city}`
-        : brief.industryArchetype === 'restaurant'
-          ? 'Featured Kitchen Highlights (Sample Preview)'
-          : brief.industryArchetype === 'dental'
-            ? 'Core Clinical Treatments'
-            : brief.industryArchetype === 'automotive'
-              ? 'Workshop Inspection & Repair Capabilities'
-              : brief.industryArchetype === 'legal_advisory'
-                ? 'Core Advisory & Compliance Practice'
-                : 'Featured Service Highlights';
-
-    const showcaseItems =
-      brief.industryArchetype === 'real_estate'
-        ? [
-            { tag: 'Sample Listing Placeholder • Buy', title: `Apartments & Residences — ${lead.area || lead.city}`, desc: 'Placeholder structure for verified 1-to-4 bedroom residential listings with floor area and specs once live inventory is supplied.' },
-            { tag: 'Sample Listing Placeholder • Homes', title: `Townhouses & Family Homes — ${lead.city}`, desc: 'Dedicated layout for verified house specifications, floor plans, EPC details, and direct viewing requests.' },
-            { tag: 'Sample Listing Placeholder • Commercial', title: 'Commercial Retail & Office Suites', desc: 'Clean commercial property cards for local retail and investment opportunities (guide prices supplied by agency).' },
-          ]
-        : brief.industryArchetype === 'restaurant'
-          ? [
-              { tag: 'Sample Menu Placeholder • Starters', title: 'Seasonal Small Plates & Antipasti', desc: 'Clean mobile-readable menu layout ready for your authentic kitchen starters and live EUR/GBP pricing.' },
-              { tag: 'Sample Menu Placeholder • Mains', title: 'Signature House Mains & Fresh Pasta', desc: 'Structured category presentation designed to replace hard-to-read PDF or social photo menus on mobile.' },
-              { tag: 'Sample Menu Placeholder • Group', title: 'Private Dining & Evening Reservations', desc: 'Direct enquiry pathway for evening table bookings and group celebrations without commission fees.' },
-            ]
-          : brief.industryArchetype === 'dental'
-            ? [
-                { tag: 'Preventative Care', title: 'Comprehensive Checkups & Scaling', desc: 'Routine oral examinations, digital assessment, and preventative hygiene care tailored to every age.' },
-                { tag: 'Orthodontics', title: 'Braces & Clear Aligner Consultations', desc: 'Structured alignment plans explained clearly before patients commit to treatment.' },
-                { tag: 'Restorative Care', title: 'Fillings, Crowns & Cosmetic Solutions', desc: 'Clear treatment overviews helping patients understand options and book consultations comfortably.' },
-              ]
-            : brief.industryArchetype === 'automotive'
-              ? [
-                  { tag: 'Diagnostics', title: 'Computerized OBD-II Fault Scanning', desc: 'Accurate fault-code assessment and clear repair estimates prior to mechanical work.' },
-                  { tag: 'Maintenance', title: 'Periodic Oil, Filter & Fluid Service', desc: 'Structured service checklists tailored to local driving conditions in your city.' },
-                  { tag: 'Safety Systems', title: 'Brakes, Suspension & Hybrid Checks', desc: 'Thorough mechanical inspection focused on long-term vehicle safety and reliability.' },
-                ]
-              : [
-                  { tag: 'Advisory', title: serviceNames[0] || 'Core Consultation', desc: `Structured consultation and delivery tailored for clients in ${loc}.` },
-                  { tag: 'Compliance & Delivery', title: serviceNames[1] || 'Ongoing Support', desc: 'Clear communication, documented milestones, and direct local accountability.' },
-                  { tag: 'Client Focus', title: serviceNames[2] || 'Dedicated Guidance', desc: 'Straightforward onboarding designed for busy clients and business owners.' },
-                ];
-
-    const showcaseHtml = showcaseItems
-      .map(
-        (item, idx) => `
-      <article class="card card--media">
-        <img src="${esc(theme.cardImages[idx % theme.cardImages.length].url)}" alt="${esc(theme.cardImages[idx % theme.cardImages.length].alt)}" loading="lazy" />
-        <div class="card__body">
-          <span class="placeholder-tag">${esc(item.tag)}</span>
-          <h3>${esc(item.title)}</h3>
-          <p>${esc(item.desc)}</p>
-        </div>
-      </article>`
-      )
-      .join('');
-
+  // 1. REAL ESTATE — Editorial Architectural Layout + Buy/Sell/Rent Pathway Bar
+  if (brief.industryArchetype === 'real_estate') {
+    const listings = getSampleRealEstateListings(lead, theme).slice(0, 3);
     return `
-    <section class="${heroClass}">
-      <div class="container hero__grid">
-        <div>
-          <span class="eyebrow">${esc(copy.heroEyebrow)}</span>
-          <h1>${esc(copy.heroHeadline)}</h1>
-          <p class="lead-copy">${esc(copy.heroSubheadline)}</p>
-          <div class="hero__actions">
-            <a class="btn btn-primary" href="${esc(copy.primaryCtaHref)}">${esc(copy.primaryCtaLabel)}</a>
-            <a class="btn btn-outline" href="${esc(copy.secondaryCtaHref)}">${esc(copy.secondaryCtaLabel)}</a>
+    <section class="hero hero--editorial">
+      <div class="container">
+        <div class="editorial-top">
+          <div>
+            <span class="eyebrow">${esc(copy.heroEyebrow)}</span>
+            <h1>${esc(copy.heroHeadline)}</h1>
+          </div>
+          <div>
+            <p class="lead-copy" style="margin-bottom:1.25rem;">${esc(copy.heroSubheadline)}</p>
+            <div class="hero__actions">
+              <a class="btn btn-primary" href="properties.html">${esc(copy.primaryCtaLabel)}</a>
+              <a class="btn btn-outline" href="sell.html">${esc(copy.secondaryCtaLabel)}</a>
+              ${waHref ? `<a class="btn btn-whatsapp" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp Desk</a>` : ''}
+            </div>
           </div>
         </div>
-        <div class="hero__media">
+        <div class="hero-finder" style="margin-bottom:1.75rem;" aria-label="Interactive property finder">
+          <div class="hero-finder__tabs" role="tablist">
+            <button type="button" class="hero-finder__tab is-active" data-hero-tab="buy">Buy Property</button>
+            <button type="button" class="hero-finder__tab" data-hero-tab="rent">Rent / Lettings</button>
+            <button type="button" class="hero-finder__tab" data-hero-tab="sell">Sell &amp; Valuation</button>
+          </div>
+          <div class="hero-finder__controls">
+            <select aria-label="Property Category">
+              <option>Apartments &amp; City Residences</option>
+              <option>Family Houses &amp; Townhouses</option>
+              <option>Commercial Retail &amp; Office Suites</option>
+              <option>Investment Opportunities</option>
+            </select>
+            <input type="text" aria-label="Neighborhood or City" value="${esc(loc)}" placeholder="Enter neighborhood or postcode" />
+            <button type="button" class="btn btn-primary" data-hero-go style="padding:0.68rem 1.25rem;white-space:nowrap;">Explore Options &rarr;</button>
+          </div>
+        </div>
+        <div class="editorial-banner" style="position:relative;">
           <img src="${esc(theme.heroImage.url)}" alt="${esc(theme.heroImage.alt)}" />
+          <div class="hero-float-card">
+            <div>
+              <strong style="display:block;font-size:0.95rem;">${esc(lead.businessName)}</strong>
+              <span style="color:#CBD5E1;">${esc(lead.address || `${loc}, ${lead.country}`)}</span>
+            </div>
+            <a href="contact.html" class="btn btn-primary" style="padding:0.45rem 0.95rem;font-size:0.82rem;">Book Viewing / Enquire</a>
+          </div>
+        </div>
+      </div>
+      <div class="intent-strip">
+        <div class="container">
+          <div class="intent-strip__grid">
+            <a class="intent-strip__item" href="buy.html">
+              <span class="intent-strip__kicker">01 • Buyers</span>
+              <span class="intent-strip__title">Buy Property →</span>
+              <span class="intent-strip__desc">Plots, homes &amp; investment options in ${esc(lead.area || lead.city)}</span>
+            </a>
+            <a class="intent-strip__item" href="sell.html">
+              <span class="intent-strip__kicker">02 • Owners</span>
+              <span class="intent-strip__title">Sell Property →</span>
+              <span class="intent-strip__desc">Structured local buyer outreach &amp; valuation enquiry</span>
+            </a>
+            <a class="intent-strip__item" href="rent.html">
+              <span class="intent-strip__kicker">03 • Tenants &amp; Landlords</span>
+              <span class="intent-strip__title">Rent Property →</span>
+              <span class="intent-strip__desc">Residential &amp; commercial rental guidance</span>
+            </a>
+            <a class="intent-strip__item" href="properties.html">
+              <span class="intent-strip__kicker">04 • Inventory</span>
+              <span class="intent-strip__title">Browse Categories →</span>
+              <span class="intent-strip__desc">Explore sample listing layout &amp; category filters</span>
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -955,38 +1498,44 @@ function renderPageBody(params: {
     <section class="section">
       <div class="container">
         <div class="section-header">
-          <span class="eyebrow">What We Offer</span>
-          <h2>Services Tailored for ${esc(loc)}</h2>
-          <p>Structured around the services publicly associated with ${esc(lead.businessName)} and standard local client expectations.</p>
+          <span class="eyebrow">Sample Listing Showcase</span>
+          <h2>Property Categories in ${esc(lead.area || lead.city)}</h2>
+          <p>Sample cards below illustrate how ${esc(lead.businessName)}'s live residential and commercial inventory will display once verified property listings are supplied.</p>
         </div>
-        <div class="${brief.inferredServices.length === 4 || brief.inferredServices.length === 2 ? 'grid-2' : 'grid-3'}">${serviceCards}</div>
+        <div class="grid-3">
+          ${listings
+            .map(
+              (item) => `
+          <article class="card card--media">
+            <img src="${esc(item.img.url)}" alt="${esc(item.img.alt)}" loading="lazy" />
+            <div class="card__body">
+              <span class="placeholder-tag">Sample Listing Placeholder</span>
+              <h3>${esc(item.title)}</h3>
+              <p>${esc(item.meta)}</p>
+              <div style="margin-top:0.75rem;">
+                <a class="btn btn-outline" href="properties.html" style="padding:0.45rem 0.85rem;font-size:0.84rem;">View Category</a>
+              </div>
+            </div>
+          </article>`
+            )
+            .join('')}
+        </div>
       </div>
     </section>
 
     <section class="section section--alt">
-      <div class="container">
-        <div class="section-header">
-          <span class="eyebrow">Concept Showcase</span>
-          <h2>${esc(showcaseTitle)}</h2>
-          <p>Sample cards below illustrate how your official content will appear once live photos, specifications, and details are supplied.</p>
-        </div>
-        <div class="grid-3">${showcaseHtml}</div>
-      </div>
-    </section>
-
-    <section class="section">
       <div class="container grid-2" style="align-items:center;">
         <div class="hero__media">
           <img src="${esc(theme.secondaryImage.url)}" alt="${esc(theme.secondaryImage.alt)}" loading="lazy" />
         </div>
         <div>
-          <span class="eyebrow">About ${esc(lead.businessName)}</span>
-          <h2>Local Presence Built on Direct Accountability</h2>
+          <span class="eyebrow">Local Office &amp; Focus</span>
+          <h2>Neighborhood Advisory in ${esc(loc)}</h2>
           <p class="lead-copy">${esc(copy.aboutLead)}</p>
           <ul class="info-list">
-            <li><strong>Location</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
-            <li><strong>Direct Contact</strong>${esc(lead.phone || '[Phone number to be confirmed]')}</li>
-            <li><strong>Business Hours</strong>[Owner to confirm official operating hours]</li>
+            <li><strong>Office Location</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
+            <li><strong>Direct Phone / WhatsApp</strong>${esc(lead.phone || '[Phone number to be confirmed]')}</li>
+            <li><strong>Office Hours</strong>[Owner to confirm official office timings]</li>
           </ul>
         </div>
       </div>
@@ -999,14 +1548,454 @@ function renderPageBody(params: {
           <p>${esc(copy.ctaBandBody)}</p>
         </div>
         <div class="hero__actions">
-          <a class="btn btn-primary" href="${esc(copy.primaryCtaHref)}">${esc(copy.primaryCtaLabel)}</a>
+          <a class="btn btn-primary" href="contact.html">Request Property Consultation</a>
           ${waHref ? `<a class="btn btn-whatsapp" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp Desk</a>` : ''}
         </div>
       </div>
     </section>`;
   }
 
-  // ABOUT PAGE
+  // 2. RESTAURANT — Dark Espresso Framed Hospitality Hero + Printed-Style Sample Menu Board
+  if (brief.industryArchetype === 'restaurant') {
+    const sampleMenu = getSampleMenuItems(lead);
+    return `
+    <section class="hero hero--hospitality">
+      <div class="container hospitality-grid">
+        <div>
+          <span class="eyebrow">${esc(copy.heroEyebrow)}</span>
+          <h1>${esc(copy.heroHeadline)}</h1>
+          <p class="lead-copy">${esc(copy.heroSubheadline)}</p>
+          <div class="hero__actions">
+            <a class="btn btn-primary" href="reservations.html">${esc(copy.primaryCtaLabel)}</a>
+            <a class="btn btn-outline-light" href="menu.html">${esc(copy.secondaryCtaLabel)}</a>
+          </div>
+        </div>
+        <div class="hospitality-frame">
+          <img src="${esc(theme.heroImage.url)}" alt="${esc(theme.heroImage.alt)}" />
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Kitchen Highlights • Sample Preview</span>
+          <h2>A Clear Mobile-Friendly Menu for ${esc(lead.businessName)}</h2>
+          <p>Sample categories below show how guests in ${esc(loc)} can browse your dishes without zooming into blurry social photos. Official dish names and prices will be confirmed by the kitchen.</p>
+        </div>
+        <div class="menu-board">
+          <div class="menu-board__grid">
+            ${sampleMenu
+              .map(
+                (dish) => `
+            <div class="menu-row">
+              <div class="menu-row__top">
+                <span class="menu-row__name">${esc(dish.name)}</span>
+                <span class="menu-row__price">Price TBC</span>
+              </div>
+              <p>${esc(dish.desc)}</p>
+            </div>`
+              )
+              .join('')}
+          </div>
+          <div style="margin-top:1.75rem;display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;justify-content:space-between;">
+            <span class="placeholder-tag" style="margin:0;">Sample Menu Placeholder • No Prices Fabricated</span>
+            <a class="btn btn-primary" href="menu.html">Open Filterable Full Menu →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Atmosphere &amp; Hospitality</span>
+          <h2>Dining Experience in ${esc(loc)}</h2>
+          <p>${esc(copy.aboutLead)}</p>
+        </div>
+        <div class="grid-3">
+          ${theme.cardImages
+            .map(
+              (img, idx) => `
+          <article class="card card--media">
+            <img src="${esc(img.url)}" alt="${esc(img.alt)}" loading="lazy" />
+            <div class="card__body">
+              <span class="placeholder-tag">Licensed Hospitality Placeholder #${idx + 1}</span>
+              <p>${esc(img.alt)}</p>
+            </div>
+          </article>`
+            )
+            .join('')}
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="container cta-band__inner">
+        <div>
+          <h2 style="color:#fff;margin-bottom:0.25rem;">${esc(copy.ctaBandTitle)}</h2>
+          <p>${esc(copy.ctaBandBody)}</p>
+        </div>
+        <div class="hero__actions">
+          <a class="btn btn-primary" href="reservations.html">Reserve a Table</a>
+          ${waHref ? `<a class="btn btn-whatsapp" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp Bookings</a>` : ''}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  // 3. DENTAL CLINIC — Calm Bright Clinical Hero + 3-Pillar Patient Care Bar
+  if (brief.industryArchetype === 'dental') {
+    return `
+    <section class="hero hero--clinical">
+      <div class="container">
+        <div class="hero__grid">
+          <div>
+            <span class="eyebrow">${esc(copy.heroEyebrow)}</span>
+            <h1>${esc(copy.heroHeadline)}</h1>
+            <p class="lead-copy">${esc(copy.heroSubheadline)}</p>
+            <div class="hero__actions">
+              <a class="btn btn-primary" href="appointments.html">${esc(copy.primaryCtaLabel)}</a>
+              <a class="btn btn-outline" href="treatments.html">${esc(copy.secondaryCtaLabel)}</a>
+            </div>
+          </div>
+          <div class="hero__media">
+            <img src="${esc(theme.heroImage.url)}" alt="${esc(theme.heroImage.alt)}" />
+          </div>
+        </div>
+
+        <div class="clinical-pillars">
+          <div class="clinical-pillar">
+            <strong>Patient-First Communication</strong>
+            <span>Clear treatment explanations and transparent step-by-step care planning before any procedure.</span>
+          </div>
+          <div class="clinical-pillar">
+            <strong>Modern Clinical Hygiene</strong>
+            <span>Structured sterilization protocols and calm consultation rooms in ${esc(loc)}.</span>
+          </div>
+          <div class="clinical-pillar">
+            <strong>Direct Appointment Desk</strong>
+            <span>Request visits online 24/7 or message the clinic front desk directly on WhatsApp.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Clinical Care Scope</span>
+          <h2>Dental Treatments at ${esc(lead.businessName)}</h2>
+          <p>Organized so new and returning patients in ${esc(loc)} can understand available care options before booking.</p>
+        </div>
+        <div class="grid-2">
+          ${brief.inferredServices
+            .slice(0, 4)
+            .map(
+              (srv, i) => `
+          <article class="card">
+            <div>
+              <span class="placeholder-tag">0${i + 1} • Clinical Area</span>
+              <h3>${esc(srv.name)}</h3>
+              <p>${esc(srv.description)}</p>
+            </div>
+            <div style="margin-top:1rem;">
+              <a class="btn btn-outline" href="appointments.html" style="padding:0.45rem 0.9rem;font-size:0.84rem;">Request Consultation</a>
+            </div>
+          </article>`
+            )
+            .join('')}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container grid-2" style="align-items:center;">
+        <div class="hero__media">
+          <img src="${esc(theme.secondaryImage.url)}" alt="${esc(theme.secondaryImage.alt)}" loading="lazy" />
+        </div>
+        <div>
+          <span class="eyebrow">Practice &amp; Practitioners</span>
+          <h2>Visit Our Clinic in ${esc(loc)}</h2>
+          <p class="lead-copy">${esc(copy.aboutLead)}</p>
+          <ul class="info-list">
+            <li><strong>Clinic Address</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
+            <li><strong>Lead Contact</strong>${esc(lead.ownerName || '[Clinic to confirm lead practitioner]')}</li>
+            <li><strong>Appointment Desk</strong>${esc(lead.phone || '[Confirm clinic phone]')}</li>
+          </ul>
+          <div style="margin-top:1.25rem;">
+            <a class="btn btn-outline" href="doctors.html">View Clinical Team Profiles →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="container cta-band__inner">
+        <div>
+          <h2 style="color:#fff;margin-bottom:0.25rem;">${esc(copy.ctaBandTitle)}</h2>
+          <p>${esc(copy.ctaBandBody)}</p>
+        </div>
+        <div class="hero__actions">
+          <a class="btn btn-primary" href="appointments.html">Book Appointment</a>
+          ${waHref ? `<a class="btn btn-whatsapp" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp Desk</a>` : ''}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  // 4. AUTOMOTIVE — Dark Graphite Technical Hero + 4-Step Transparent Workshop Workflow
+  if (brief.industryArchetype === 'automotive') {
+    const workflow = [
+      { num: '01', title: 'Drop-Off & Intake', desc: 'Log vehicle symptoms, mileage, and priority concerns with the service advisor.' },
+      { num: '02', title: 'Computerized Scan', desc: 'OBD-II diagnostic scan and mechanical inspection of affected systems.' },
+      { num: '03', title: 'Written Estimate', desc: 'Clear parts & labor breakdown approved by the vehicle owner before work starts.' },
+      { num: '04', title: 'Service & Safety Check', desc: 'Structured repair completion and final road-readiness verification.' },
+    ];
+    return `
+    <section class="hero hero--industrial">
+      <div class="container hero__grid">
+        <div class="industrial-accent-box">
+          <span class="eyebrow">${esc(copy.heroEyebrow)}</span>
+          <h1>${esc(copy.heroHeadline)}</h1>
+          <p class="lead-copy">${esc(copy.heroSubheadline)}</p>
+          <div class="hero__actions">
+            <a class="btn btn-primary" href="booking.html">${esc(copy.primaryCtaLabel)}</a>
+            <a class="btn btn-outline-light" href="packages.html">Maintenance Packages</a>
+          </div>
+        </div>
+        <div class="hero__media" style="border-color:#2D3542;">
+          <img src="${esc(theme.heroImage.url)}" alt="${esc(theme.heroImage.alt)}" />
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Transparent Workshop Process</span>
+          <h2>How Every Inspection Runs at ${esc(lead.businessName)}</h2>
+          <p>Drivers in ${esc(loc)} know exactly what is inspected and approved before any wrench turns.</p>
+        </div>
+        <div class="workflow-strip">
+          ${workflow
+            .map(
+              (w) => `
+          <article class="workflow-step">
+            <div class="workflow-step__num">${w.num}</div>
+            <h3>${esc(w.title)}</h3>
+            <p style="color:var(--ink-muted);font-size:0.9rem;margin:0;">${esc(w.desc)}</p>
+          </article>`
+            )
+            .join('')}
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Workshop Capabilities</span>
+          <h2>Mechanical &amp; Diagnostic Services</h2>
+        </div>
+        <div class="grid-3">
+          ${theme.cardImages
+            .map((img, i) => {
+              const srv = brief.inferredServices[i] || {
+                name: ['Computerized Diagnostics', 'Periodic Maintenance', 'Brakes & Suspension'][i],
+                description: `Structured service tailored for daily drivers in ${loc}.`,
+              };
+              return `
+          <article class="card card--media">
+            <img src="${esc(img.url)}" alt="${esc(img.alt)}" loading="lazy" />
+            <div class="card__body">
+              <span class="placeholder-tag">Bay Capability 0${i + 1}</span>
+              <h3>${esc(srv.name)}</h3>
+              <p>${esc(srv.description)}</p>
+            </div>
+          </article>`;
+            })
+            .join('')}
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="container cta-band__inner">
+        <div>
+          <h2 style="color:#fff;margin-bottom:0.25rem;">${esc(copy.ctaBandTitle)}</h2>
+          <p>${esc(copy.ctaBandBody)}</p>
+        </div>
+        <div class="hero__actions">
+          <a class="btn btn-primary" href="booking.html">Book Inspection Slot</a>
+          ${waHref ? `<a class="btn btn-whatsapp" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp Workshop</a>` : ''}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  // 5. LEGAL & TAX ADVISORY — Institutional Asymmetric Hero + Numbered Practice Index
+  if (brief.industryArchetype === 'legal_advisory') {
+    return `
+    <section class="hero hero--classic">
+      <div class="container">
+        <div class="classic-grid">
+          <div class="classic-headline-wrap">
+            <span class="eyebrow">${esc(copy.heroEyebrow)}</span>
+            <h1>${esc(copy.heroHeadline)}</h1>
+            <p class="lead-copy">${esc(copy.heroSubheadline)}</p>
+            <div class="hero__actions">
+              <a class="btn btn-primary" href="practice-areas.html">${esc(copy.secondaryCtaLabel)}</a>
+              <a class="btn btn-outline" href="process.html">Our Engagement Process</a>
+            </div>
+          </div>
+          <aside class="classic-briefing-card">
+            <span class="eyebrow" style="color:#D6B785;">Confidential Intake</span>
+            <h2 style="color:#FFFFFF;font-size:1.4rem;">Schedule an Initial Advisory Briefing</h2>
+            <p>Speak directly with ${esc(lead.businessName)} in ${esc(loc)} regarding company incorporation, corporate tax compliance, or commercial documentation.</p>
+            <p style="font-size:0.84rem;color:#94A3B8;margin-bottom:1.25rem;">Office: ${esc(lead.address || `${loc}, ${lead.country}`)}</p>
+            <div style="display:flex;flex-direction:column;gap:0.65rem;">
+              <a class="btn btn-primary" href="consultation.html">Request Confidential Consultation</a>
+              ${waHref ? `<a class="btn btn-outline-light" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">Direct WhatsApp Desk</a>` : ''}
+            </div>
+          </aside>
+        </div>
+
+        <div class="hero__media" style="margin-top:2.5rem;">
+          <img src="${esc(theme.heroImage.url)}" alt="${esc(theme.heroImage.alt)}" style="aspect-ratio:21/7;" />
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Practice Areas</span>
+          <h2>Core Advisory Scope for SMEs &amp; Founders</h2>
+          <p>Structured, compliance-focused advisory tailored to organizations operating in ${esc(loc)} and ${esc(lead.country)}.</p>
+        </div>
+        <div class="practice-index">
+          ${brief.inferredServices
+            .slice(0, 6)
+            .map(
+              (srv, i) => `
+          <div class="practice-row">
+            <div class="practice-row__num">0${i + 1}</div>
+            <div><h3 style="margin:0;">${esc(srv.name)}</h3></div>
+            <div><p style="margin:0;color:var(--ink-muted);">${esc(srv.description)}</p></div>
+          </div>`
+            )
+            .join('')}
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="container cta-band__inner">
+        <div>
+          <h2 style="color:#fff;margin-bottom:0.25rem;">${esc(copy.ctaBandTitle)}</h2>
+          <p>${esc(copy.ctaBandBody)}</p>
+        </div>
+        <div class="hero__actions">
+          <a class="btn btn-primary" href="consultation.html">Book Consultation</a>
+          <a class="btn btn-outline-light" href="contact.html">Office Details</a>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  // 6. DEFAULT / WELLNESS / GENERAL SERVICE — Clean Modular Agency Layout
+  return `
+  <section class="hero">
+    <div class="container hero__grid">
+      <div>
+        <span class="eyebrow">${esc(copy.heroEyebrow)}</span>
+        <h1>${esc(copy.heroHeadline)}</h1>
+        <p class="lead-copy">${esc(copy.heroSubheadline)}</p>
+        <div class="hero__actions">
+          <a class="btn btn-primary" href="${esc(copy.primaryCtaHref)}">${esc(copy.primaryCtaLabel)}</a>
+          <a class="btn btn-outline" href="${esc(copy.secondaryCtaHref)}">${esc(copy.secondaryCtaLabel)}</a>
+        </div>
+      </div>
+      <div class="hero__media">
+        <img src="${esc(theme.heroImage.url)}" alt="${esc(theme.heroImage.alt)}" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="eyebrow">Core Capabilities</span>
+        <h2>Services Tailored for ${esc(loc)}</h2>
+        <p>Structured around the services publicly associated with ${esc(lead.businessName)}.</p>
+      </div>
+      <div class="${brief.inferredServices.length === 4 || brief.inferredServices.length === 2 ? 'grid-2' : 'grid-3'}">
+        ${brief.inferredServices
+          .slice(0, 6)
+          .map(
+            (srv) => `
+        <article class="card">
+          <div>
+            <span class="placeholder-tag">${srv.isPlaceholder ? 'Sample Scope Placeholder' : 'Core Service'}</span>
+            <h3>${esc(srv.name)}</h3>
+            <p>${esc(srv.description)}</p>
+          </div>
+        </article>`
+          )
+          .join('')}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--alt">
+    <div class="container grid-2" style="align-items:center;">
+      <div class="hero__media">
+        <img src="${esc(theme.secondaryImage.url)}" alt="${esc(theme.secondaryImage.alt)}" loading="lazy" />
+      </div>
+      <div>
+        <span class="eyebrow">About ${esc(lead.businessName)}</span>
+        <h2>Local Presence Built on Direct Accountability</h2>
+        <p class="lead-copy">${esc(copy.aboutLead)}</p>
+        <ul class="info-list">
+          <li><strong>Location</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
+          <li><strong>Direct Contact</strong>${esc(lead.phone || '[Phone number to be confirmed]')}</li>
+          <li><strong>Business Hours</strong>[Owner to confirm official operating hours]</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <div class="container cta-band__inner">
+      <div>
+        <h2 style="color:#fff;margin-bottom:0.25rem;">${esc(copy.ctaBandTitle)}</h2>
+        <p>${esc(copy.ctaBandBody)}</p>
+      </div>
+      <div class="hero__actions">
+        <a class="btn btn-primary" href="${esc(copy.primaryCtaHref)}">${esc(copy.primaryCtaLabel)}</a>
+        ${waHref ? `<a class="btn btn-whatsapp" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp Desk</a>` : ''}
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderPageBody(params: {
+  lead: Lead;
+  brief: BusinessResearchBrief;
+  theme: IndustryThemeConfig;
+  copy: CopyDeck;
+  page: SitemapPagePlan;
+}): string {
+  const { lead, brief, theme, copy, page } = params;
+  const loc = [lead.area, lead.city].filter(Boolean).join(', ');
+  const waHref = buildWhatsappHref(lead);
+  const serviceNames = brief.inferredServices.map((s) => s.name);
+
+  if (page.filename === 'index.html') {
+    return renderIndustryHomePage({ lead, brief, theme, copy });
+  }
+
   if (page.filename === 'about.html') {
     return `
     <section class="page-hero">
@@ -1039,16 +2028,9 @@ function renderPageBody(params: {
     </section>`;
   }
 
-  // REAL ESTATE — PROPERTIES PAGE (Interactive filterable sample showcase)
+  // REAL ESTATE — PROPERTIES PAGE
   if (page.filename === 'properties.html') {
-    const sampleListings = [
-      { cat: 'buy', title: `2-Bedroom Period Apartment — ${lead.area || lead.city}`, meta: 'Residential Sale • Floor area & guide price supplied by agency', img: theme.cardImages[0] },
-      { cat: 'buy', title: `Family Townhouse — ${lead.area || lead.city}`, meta: 'Residential Sale • Verified photos & EPC details placeholder', img: theme.cardImages[1] },
-      { cat: 'rent', title: `Modern City Flat to Let — ${lead.city}`, meta: 'Residential Rental • Monthly rent & availability supplied by agency', img: theme.cardImages[1] },
-      { cat: 'commercial', title: `High-Street Retail / Studio Unit — ${lead.area || lead.city}`, meta: 'Commercial • Lease terms & square meterage supplied upon launch', img: theme.cardImages[2] },
-      { cat: 'buy', title: `Investment Penthouse Suite — ${lead.city}`, meta: 'Residential Investment • Asking price & yield details placeholder', img: theme.cardImages[0] },
-      { cat: 'rent', title: `Managed Office Floor — ${lead.city}`, meta: 'Commercial Letting • Lease terms placeholder', img: theme.cardImages[2] },
-    ];
+    const sampleListings = getSampleRealEstateListings(lead, theme);
     return `
     <section class="page-hero">
       <div class="container">
@@ -1087,12 +2069,12 @@ function renderPageBody(params: {
     </section>`;
   }
 
-  // REAL ESTATE — BUY / SELL / RENT PAGES
+  // REAL ESTATE — BUY / SELL / RENT
   if (page.filename === 'buy.html' || page.filename === 'sell.html' || page.filename === 'rent.html') {
     const modeLabel = page.filename === 'buy.html' ? 'Buy Property' : page.filename === 'sell.html' ? 'Sell Property' : 'Rent Property';
     const subtitle =
       page.filename === 'buy.html'
-        ? `Share your preferred plot size, home layout, and budget range in ${loc} so ${lead.businessName} can shortlist verified options.`
+        ? `Share your preferred plot size, house layout, and target budget in ${loc} so ${lead.businessName} can shortlist verified options.`
         : page.filename === 'sell.html'
           ? `List your residential or commercial property in ${loc} with ${lead.businessName} for structured local buyer outreach.`
           : `Explore residential homes, portions, and commercial rentals across ${loc} with clear lease guidance.`;
@@ -1128,6 +2110,7 @@ function renderPageBody(params: {
           </div>
         </div>
         ${renderEnquiryFormHtml(
+          lead,
           page.slug,
           `${modeLabel} Enquiry`,
           [modeLabel, 'Residential Plot', 'Family House', 'Commercial Unit', 'General Property Consultation'],
@@ -1139,20 +2122,13 @@ function renderPageBody(params: {
 
   // RESTAURANT — MENU PAGE
   if (page.filename === 'menu.html') {
-    const items = [
-      { cat: 'starters', name: 'Artisan Antipasti & Seasonal Starters [Sample Dish]', desc: 'Placeholder slot for house starters, allergen notes, and verified EUR/GBP pricing.' },
-      { cat: 'starters', name: 'Freshly Baked Breads & Small Plates [Sample Dish]', desc: 'Placeholder slot for shareable table starters and chef specials.' },
-      { cat: 'mains', name: 'Handmade Seasonal Pasta [Sample Dish]', desc: 'Placeholder slot for signature house pasta or regional classic dishes.' },
-      { cat: 'mains', name: 'Chef Signature Main Course [Sample Dish]', desc: 'Placeholder slot for meat, seafood, and vegetarian main dishes cooked to order.' },
-      { cat: 'grill', name: 'Wood-Fired & Slow-Roasted Specials [Sample Dish]', desc: 'Placeholder slot for grill dishes, seasonal sides, and dietary options.' },
-      { cat: 'drinks', name: 'House Desserts, Coffee & Drinks [Sample Dish]', desc: 'Placeholder slot for artisanal desserts, espresso, and curated wine/beverage pairings.' },
-    ];
+    const items = getSampleMenuItems(lead);
     return `
     <section class="page-hero">
       <div class="container">
         <span class="eyebrow">Dining Menu Preview</span>
         <h1>Sample Menu Structure for ${esc(lead.businessName)}</h1>
-        <p>Mobile-friendly, searchable menu layout ready to be populated with your official dishes, allergen tags, and verified prices.</p>
+        <p>Mobile-friendly, searchable menu layout ready to be populated with your official dishes, spice/allergen notes, and verified prices.</p>
       </div>
     </section>
     <section class="section">
@@ -1161,7 +2137,7 @@ function renderPageBody(params: {
           <button type="button" class="filter-btn is-active" data-filter-btn="all">All Categories</button>
           <button type="button" class="filter-btn" data-filter-btn="starters">Starters</button>
           <button type="button" class="filter-btn" data-filter-btn="mains">Signature Mains</button>
-          <button type="button" class="filter-btn" data-filter-btn="grill">Wood-Fired &amp; Sides</button>
+          <button type="button" class="filter-btn" data-filter-btn="grill">BBQ / Grill</button>
           <button type="button" class="filter-btn" data-filter-btn="drinks">Desserts &amp; Drinks</button>
         </div>
         <div class="grid-2">
@@ -1211,6 +2187,54 @@ function renderPageBody(params: {
     </section>`;
   }
 
+  // DENTAL — TREATMENTS PAGE (Interactive category filters)
+  if (page.filename === 'treatments.html') {
+    const treatments = [
+      { cat: 'preventative', name: 'Routine Checkups & Digital Assessment', desc: 'Comprehensive oral examinations and preventative dental hygiene guidance.' },
+      { cat: 'preventative', name: 'Scaling, Polishing & Gum Care', desc: 'Gentle plaque removal and long-term periodontal health maintenance.' },
+      { cat: 'orthodontics', name: 'Braces & Clear Aligner Consultations', desc: 'Individualized alignment assessments for teens and adults.' },
+      { cat: 'restorative', name: 'Tooth-Colored Fillings & Crowns', desc: 'Durable restorative procedures explained clearly prior to treatment.' },
+      { cat: 'cosmetic', name: 'Cosmetic Smile Consultation', desc: 'Conservative aesthetic enhancements tailored to natural tooth structure.' },
+      { cat: 'preventative', name: 'Family & Pediatric Dental Visits', desc: 'Calm, welcoming checkups designed for children and families in ' + loc + '.' },
+    ];
+    return `
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Clinical Treatments</span>
+        <h1>Treatments at ${esc(lead.businessName)}</h1>
+        <p>Filter care areas below. Exact clinical protocols and fee schedules are marked for confirmation by the dental practice.</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container">
+        <div class="filter-bar" role="group" aria-label="Filter dental treatment categories">
+          <button type="button" class="filter-btn is-active" data-filter-btn="all">All Treatments</button>
+          <button type="button" class="filter-btn" data-filter-btn="preventative">Preventative</button>
+          <button type="button" class="filter-btn" data-filter-btn="orthodontics">Orthodontics</button>
+          <button type="button" class="filter-btn" data-filter-btn="restorative">Restorative</button>
+          <button type="button" class="filter-btn" data-filter-btn="cosmetic">Cosmetic</button>
+        </div>
+        <div class="grid-3">
+          ${treatments
+            .map(
+              (t) => `
+          <article class="card" data-filter-category="${esc(t.cat)}">
+            <div>
+              <span class="placeholder-tag">${esc(t.cat)} • Fee TBC</span>
+              <h3>${esc(t.name)}</h3>
+              <p>${esc(t.desc)}</p>
+            </div>
+            <div style="margin-top:1rem;">
+              <a class="btn btn-outline" href="appointments.html" style="padding:0.45rem 0.85rem;font-size:0.84rem;">Book Consultation</a>
+            </div>
+          </article>`
+            )
+            .join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
   // DENTAL — DOCTORS PAGE
   if (page.filename === 'doctors.html') {
     return `
@@ -1240,6 +2264,93 @@ function renderPageBody(params: {
     </section>`;
   }
 
+  // AUTOMOTIVE — PACKAGES PAGE
+  if (page.filename === 'packages.html') {
+    const tiers = [
+      {
+        name: 'Essential Periodic Service',
+        tag: 'Routine Care • Pricing TBC',
+        items: ['Engine oil & filter replacement checklist', 'Fluid levels & battery health check', 'Tire pressure & visual brake inspection', 'OBD-II quick health scan'],
+      },
+      {
+        name: 'Comprehensive Diagnostic & Tune-Up',
+        tag: 'Recommended Structure • Pricing TBC',
+        items: ['Full computerized fault-code analysis', 'Air, cabin & fuel filter inspection', 'Brake pad, rotor & suspension check', 'Cooling & AC performance check'],
+      },
+      {
+        name: 'Hybrid & Pre-Purchase Inspection',
+        tag: 'Specialist Check • Pricing TBC',
+        items: ['Hybrid battery cell & inverter diagnostics', 'Underbody & chassis mechanical audit', 'Road-test transmission & alignment check', 'Written inspection report for owner'],
+      },
+    ];
+    return `
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Maintenance Packages</span>
+        <h1>Structured Service Tiers — ${esc(lead.businessName)}</h1>
+        <p>Sample maintenance tiers designed for clarity. Exact prices and supported vehicle makes are confirmed directly by the workshop before launch.</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container grid-3">
+        ${tiers
+          .map(
+            (tier) => `
+        <article class="card">
+          <div>
+            <span class="placeholder-tag">${esc(tier.tag)}</span>
+            <h3>${esc(tier.name)}</h3>
+            <ul class="check-list">
+              ${tier.items.map((it) => `<li>${esc(it)}</li>`).join('')}
+            </ul>
+          </div>
+          <div style="margin-top:1.5rem;">
+            <a class="btn btn-primary" href="booking.html" style="width:100%;">Request Quote / Book</a>
+          </div>
+        </article>`
+          )
+          .join('')}
+      </div>
+    </section>`;
+  }
+
+  // LEGAL / GENERAL — PROCESS PAGE
+  if (page.filename === 'process.html') {
+    const stages = [
+      { num: '01', title: 'Initial Scope & Confidential Briefing', desc: `Share your business structure, timelines, and compliance goals with ${lead.businessName}.` },
+      { num: '02', title: 'Document & Compliance Review', desc: 'Methodical review of required registrations, filings, or contractual obligations.' },
+      { num: '03', title: 'Clear Engagement Proposal', desc: 'Transparent scope, milestones, and statutory deliverables confirmed prior to onboarding.' },
+      { num: '04', title: 'Execution & Ongoing Advisory', desc: 'Dedicated filing support, compliance reminders, and direct partner accountability.' },
+    ];
+    return `
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Engagement Methodology</span>
+        <h1>How We Work — ${esc(lead.businessName)}</h1>
+        <p>A predictable 4-stage onboarding framework built for busy founders, executives, and SME owners in ${esc(loc)}.</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container">
+        <div class="practice-index">
+          ${stages
+            .map(
+              (st) => `
+          <div class="practice-row">
+            <div class="practice-row__num">${st.num}</div>
+            <div><h3 style="margin:0;">${esc(st.title)}</h3></div>
+            <div><p style="margin:0;color:var(--ink-muted);">${esc(st.desc)}</p></div>
+          </div>`
+            )
+            .join('')}
+        </div>
+        <div style="margin-top:2.25rem;">
+          <a class="btn btn-primary" href="${esc(copy.primaryCtaHref)}">${esc(copy.primaryCtaLabel)}</a>
+        </div>
+      </div>
+    </section>`;
+  }
+
   // BOOKING / RESERVATIONS / APPOINTMENTS / CONSULTATION / ENQUIRY PAGES
   if (['reservations.html', 'appointments.html', 'booking.html', 'consultation.html', 'enquiry.html'].includes(page.filename)) {
     const extraLabel =
@@ -1258,7 +2369,7 @@ function renderPageBody(params: {
     </section>
     <section class="section">
       <div class="container grid-2" style="align-items:start;">
-        ${renderEnquiryFormHtml(page.slug, `Request ${page.title}`, serviceNames.length ? serviceNames : [lead.industry], extraLabel)}
+        ${renderEnquiryFormHtml(lead, page.slug, `Request ${page.title}`, serviceNames.length ? serviceNames : [lead.industry], extraLabel)}
         <ul class="info-list">
           <li><strong>Location</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
           <li><strong>Phone Desk</strong>${esc(lead.phone || '[Confirm business phone]')}</li>
@@ -1291,12 +2402,12 @@ function renderPageBody(params: {
           </ul>
           ${waHref ? `<div style="margin-top:1.25rem;"><a class="btn btn-whatsapp" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a></div>` : ''}
         </div>
-        ${renderEnquiryFormHtml('contact', `Send a Message to ${lead.businessName}`, serviceNames.length ? serviceNames : ['General Enquiry'], 'Best Time to Call Back')}
+        ${renderEnquiryFormHtml(lead, 'contact', `Send a Message to ${lead.businessName}`, serviceNames.length ? serviceNames : ['General Enquiry'], 'Best Time to Call Back')}
       </div>
     </section>`;
   }
 
-  // SERVICES / TREATMENTS / PRACTICE AREAS / PACKAGES / PROCESS PAGES
+  // SERVICES / PRACTICE AREAS PAGES
   const cards = (brief.inferredServices.length >= 3
     ? brief.inferredServices
     : [
@@ -1367,7 +2478,6 @@ export async function generateWebsitePrototype(
   const siteDir = path.join(getGeneratedSitesDir(), slug);
   fs.mkdirSync(siteDir, { recursive: true });
 
-  // Remove old html files on regeneration so stale files don't linger
   if (options.regenerate && fs.existsSync(siteDir)) {
     for (const f of fs.readdirSync(siteDir)) {
       if (f.endsWith('.html')) fs.unlinkSync(path.join(siteDir, f));
@@ -1376,7 +2486,7 @@ export async function generateWebsitePrototype(
 
   // Write CSS & JS
   fs.writeFileSync(path.join(siteDir, 'styles.css'), buildStylesCss(theme), 'utf8');
-  fs.writeFileSync(path.join(siteDir, 'app.js'), buildAppJs(slug), 'utf8');
+  fs.writeFileSync(path.join(siteDir, 'app.js'), buildAppJs(slug, theme), 'utf8');
 
   // Write every industry-specific HTML page
   const allPages = brief.recommendedSitemap;
@@ -1402,6 +2512,7 @@ export async function generateWebsitePrototype(
 
   const cfg = getAppConfig();
   const localPreviewUrl = `${cfg.appBaseUrl}/preview/${slug}/`;
+  const publicStagingUrl = cfg.publicPreviewBaseUrl ? `${cfg.publicPreviewBaseUrl}/${slug}/` : existingProto?.stagingUrl || null;
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${pageInfos.map((p) => `  <url><loc>${localPreviewUrl}${p.filename}</loc></url>`).join('\n')}
@@ -1437,6 +2548,7 @@ ${pageInfos.map((p) => `  <url><loc>${localPreviewUrl}${p.filename}</loc></url>`
         slug,
         version: nextVersion,
         industryArchetype: brief.industryArchetype,
+        heroLayout: theme.heroLayout,
         palette: theme.designSystem.paletteName,
         generatedBy: engine,
         generatedAt: new Date().toISOString(),
@@ -1452,13 +2564,13 @@ ${pageInfos.map((p) => `  <url><loc>${localPreviewUrl}${p.filename}</loc></url>`
   const prototype = upsertPrototype({
     leadId: lead.id,
     slug,
-    industryTheme: `${brief.industryArchetype} (${theme.designSystem.paletteName})`,
+    industryTheme: `${brief.industryArchetype} • ${theme.heroLayout} (${theme.designSystem.paletteName})`,
     status: 'GENERATED',
     approvalStatus: 'AWAITING_REVIEW',
-    deploymentStatus: 'LOCAL_PREVIEW',
+    deploymentStatus: publicStagingUrl ? 'DEPLOYED_STAGING' : 'LOCAL_PREVIEW',
     localPreviewUrl,
-    stagingUrl: existingProto?.stagingUrl || null,
-    deploymentProvider: existingProto?.deploymentProvider || 'SactanX Local Preview Server',
+    stagingUrl: publicStagingUrl,
+    deploymentProvider: publicStagingUrl ? 'Netlify Public Staging' : existingProto?.deploymentProvider || 'SactanX Local Preview Server',
     pages: pageInfos,
     designSystem: theme.designSystem,
     qualityCheckStatus: qaReport.passed ? 'PASSED' : 'NEEDS_FIX',
@@ -1475,7 +2587,7 @@ ${pageInfos.map((p) => `  <url><loc>${localPreviewUrl}${p.filename}</loc></url>`
   logActivity(
     lead.id,
     options.regenerate ? 'PROTOTYPE_REGENERATED' : 'PROTOTYPE_GENERATED',
-    `${options.regenerate ? 'Regenerated' : 'Generated'} v${nextVersion} ${brief.industryArchetype} prototype (${pageInfos.length} pages, QA ${qaReport.score}/100) for ${lead.businessName}`,
+    `${options.regenerate ? 'Regenerated' : 'Generated'} v${nextVersion} ${brief.industryArchetype}/${theme.heroLayout} prototype (${pageInfos.length} pages, QA ${qaReport.score}/100) for ${lead.businessName}`,
     { slug, version: nextVersion, qaScore: qaReport.score, localPreviewUrl }
   );
 

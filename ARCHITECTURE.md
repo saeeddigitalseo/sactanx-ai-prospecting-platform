@@ -10,11 +10,11 @@
 | **Runtime** | Node.js v22 LTS + built-in `node:sqlite` | Unified TypeScript Next.js 15 App Router full-stack server + modular `src/lib/` engines |
 | **Database** | Local embedded SQLite (`data/sactanx.db`) + Supabase ready | Instant zero-config SQLite persistence locally + production Supabase PostgreSQL migration (`supabase/migrations/001_initial_schema.sql`) |
 | **AI Engine** | `GEMINI_API_KEY` via `.env.local` | Official Gemini REST client (`gemini-2.5-flash`) + grounded industry-intelligence synthesizer fallback |
-| **Business Discovery** | `GOOGLE_PLACES_API_KEY`, `YELP_API_KEY`, `BING_SEARCH_API_KEY` | Multi-source Discovery Adapter Registry focused on European & international markets + live zero-key **OpenStreetMap Overpass/Nominatim** connector |
-| **Website Detection** | `SERPER_API_KEY` / `GOOGLE_CSE_API_KEY` | 6-step verification pipeline: GBP field check → exact name search → name+city search → European directory & social separation → live HTTP/SSL/DOM health check → strict 5-state classification |
+| **Business Discovery** | `GOOGLE_PLACES_API_KEY`, `YELP_API_KEY`, `BING_SEARCH_API_KEY` | Multi-source Discovery Adapter Registry supporting Pakistan & global markets + live zero-key **OpenStreetMap Overpass/Nominatim** connector + manual public-directory intake |
+| **Website Detection** | `SERPER_API_KEY` / `GOOGLE_CSE_API_KEY` | 6-step verification pipeline: GBP field check → exact name search → name+city search → social & directory portal separation → parked-domain & live HTTP/SSL/DOM health check → strict 5-state classification gate |
 | **Contact & Email Verification** | `HUNTER_API_KEY`, `APOLLO_API_KEY`, `ZEROBOUNCE_API_KEY`, `NEVERBOUNCE_API_KEY`, `BOUNCER_API_KEY` | Provider adapters for Hunter, Apollo, ZeroBounce, NeverBounce, Bouncer + built-in **real RFC syntax + disposable filter + live DNS MX record resolver** (`node:dns`) |
-| **Website Preview & Deployment** | `NETLIFY_AUTH_TOKEN` / `VERCEL_TOKEN` | Built-in live multi-page static preview server (`/preview/<slug>/`) + automated Quality Gate + one-click Netlify / Vercel staging deploy API (strictly gated behind human approval) |
-| **Email Outreach** | `RESEND_API_KEY` / `SMTP_*` | Mandatory Human Approval Gate + Resend / SMTP / Safe-Mode Dry-Run sender + automated 4-business-day & 7-business-day follow-up scheduler + GDPR/PECR opt-out suppression list |
+| **Website Preview & Deployment** | `NETLIFY_AUTH_TOKEN` / `VERCEL_TOKEN` | Built-in live multi-page static preview server (`/preview/<slug>/`) + automated Quality Gate + one-click Netlify & Vercel staging deploy API (strictly gated behind human approval, auto-syncing draft preview URLs) |
+| **Email Outreach** | `RESEND_API_KEY` / `SMTP_*` | Mandatory Human Approval Gate + Resend / SMTP / Safe-Mode Dry-Run sender + automated 4-business-day & 7-business-day follow-up scheduler (`POST /api/outreach/process-followups`) + permanent opt-out suppression list |
 
 ---
 

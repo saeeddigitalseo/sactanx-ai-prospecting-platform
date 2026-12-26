@@ -43,7 +43,7 @@ export function OverviewView({
     { label: 'Verified Emails (VALID)', value: metrics.verifiedEmails, icon: MailCheck, accent: false },
     { label: 'Websites Generated', value: metrics.websitesGenerated, icon: Sparkles, accent: true },
     { label: 'Websites Awaiting Review', value: metrics.websitesAwaitingReview, icon: ShieldAlert, accent: false },
-    { label: 'Websites Deployed / Live Preview', value: metrics.websitesDeployed, icon: Globe, accent: false },
+    { label: 'Websites Deployed (Staging)', value: metrics.websitesDeployed, icon: Globe, accent: false },
     { label: 'Emails Awaiting Approval', value: metrics.emailsAwaitingApproval, icon: ShieldAlert, accent: true },
     { label: 'Emails Sent', value: metrics.emailsSent, icon: Send, accent: false },
     { label: 'Replies Received', value: metrics.repliesReceived, icon: MailCheck, accent: false },

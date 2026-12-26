@@ -1,0 +1,7 @@
+[build]
+  publish = "generated-sites"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

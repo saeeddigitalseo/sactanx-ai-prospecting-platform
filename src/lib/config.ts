@@ -3,8 +3,9 @@ import type { IntegrationStatus } from './types';
 export function getAppConfig() {
   return {
     appBaseUrl: (process.env.APP_BASE_URL || 'http://localhost:3000').replace(/\/$/, ''),
+    publicPreviewBaseUrl: (process.env.PUBLIC_PREVIEW_BASE_URL || '').replace(/\/$/, ''),
     senderName: process.env.SACTANX_SENDER_NAME || 'SactanX Digital Team',
-    senderEmail: process.env.SACTANX_SENDER_EMAIL || 'hello@sactanx.com',
+    senderEmail: process.env.SACTANX_SENDER_EMAIL || 'info@sactanx.com',
     agencyWebsite: process.env.SACTANX_AGENCY_WEBSITE || 'https://sactanx.com',
     unsubscribeSecret: process.env.SACTANX_UNSUBSCRIBE_SECRET || 'sactanx-local-unsub-secret',
     geminiApiKey: process.env.GEMINI_API_KEY || '',

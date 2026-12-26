@@ -313,14 +313,24 @@ export function PrototypeManagerView({
                         <CheckCircle2 className="w-3.5 h-3.5" /> Approve Prototype
                       </button>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => runProtoAction(proto.slug, 'deploy_netlify')}
-                        disabled={isBusy}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white disabled:opacity-50"
-                      >
-                        <Rocket className="w-3.5 h-3.5" /> Deploy Staging
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => runProtoAction(proto.slug, 'deploy_netlify')}
+                          disabled={isBusy}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white disabled:opacity-50"
+                        >
+                          <Rocket className="w-3.5 h-3.5" /> Deploy Netlify
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => runProtoAction(proto.slug, 'deploy_vercel')}
+                          disabled={isBusy}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#2C3340] hover:bg-[#343D4C] border border-emerald-500/40 text-xs font-semibold text-emerald-300 disabled:opacity-50"
+                        >
+                          <Rocket className="w-3.5 h-3.5" /> Deploy Vercel
+                        </button>
+                      </>
                     )}
                     <a
                       href={`/api/prototypes/${proto.slug}/export`}

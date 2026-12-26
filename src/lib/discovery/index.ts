@@ -217,7 +217,7 @@ async function discoverFromOpenStreetMap(req: DiscoveryRequest): Promise<Discove
 
     const filters = buildOsmTagFilters(req.industry);
     const clauses = filters.map((f) => `node${f}["name"](${bbox});way${f}["name"](${bbox});`).join('\n');
-    const overpassQuery = `[out:json][timeout:15];(\n${clauses}\n);out center ${Math.min(40, Math.max(10, req.targetLeads))};`;
+    const overpassQuery = `[out:json][timeout:20];(\n${clauses}\n);out center ${Math.min(80, Math.max(20, req.targetLeads))};`;
 
     const overMirrors = [
       'https://overpass-api.de/api/interpreter',
@@ -557,10 +557,10 @@ export async function runDiscoveryCampaign(req: DiscoveryRequest): Promise<Disco
         sampleItems.push(getExistingWebsiteControlBusiness());
       }
       sourceResults.push({
-        source: 'European Five-Business Verification Suite',
+        source: 'Phase 11 Five-Business Verification Suite',
         status: 'ok',
         foundCount: sampleItems.length,
-        message: `Loaded ${sampleItems.length} European multi-industry verification businesses (London, Milan, Berlin, Amsterdam, Madrid).`,
+        message: `Loaded ${sampleItems.length} multi-industry verification businesses (Aamir Awan Real Estate in Bahria Safari Valley, Rawalpindi + 4 industries across Rawalpindi & Islamabad${req.includeControlBusiness ? ' + 1 existing-website control business' : ''}).`,
         items: sampleItems,
       });
       rawCollected.push(...sampleItems);

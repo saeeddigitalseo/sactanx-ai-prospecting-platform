@@ -9,7 +9,7 @@ const DiscoverSchema = z.object({
   city: z.string().min(2).default('London'),
   industry: z.string().min(2).default('Real Estate'),
   businessCategory: z.string().optional(),
-  targetLeads: z.number().int().min(1).max(100).default(10),
+  targetLeads: z.number().int().min(1).max(200).default(25),
   preferredService: z.string().default('Website Design & Development'),
   businessSize: z.string().optional().default('SMB'),
   sources: z

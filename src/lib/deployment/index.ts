@@ -4,6 +4,7 @@ import JSZip from 'jszip';
 import { getAppConfig } from '../config';
 import { getGeneratedSitesDir, getPrototypeById, logActivity, upsertPrototype } from '../db';
 import { runPrototypeQualityAudit } from '../generator/qualityCheck';
+import { syncDraftEmailForLead } from '../outreach';
 import type { Prototype } from '../types';
 
 export function getPrototypeSiteDir(slug: string): string {
@@ -165,6 +166,7 @@ export async function deployPrototypeToStaging(
       stagingUrl,
       deploymentProvider: 'Netlify Staging',
     });
+    syncDraftEmailForLead(proto.leadId);
 
     logActivity(proto.leadId, 'PROTOTYPE_DEPLOYED', `Deployed prototype "${proto.slug}" to Netlify staging (${stagingUrl})`, {
       stagingUrl,
@@ -230,6 +232,7 @@ export async function deployPrototypeToStaging(
     stagingUrl,
     deploymentProvider: 'Vercel Staging',
   });
+  syncDraftEmailForLead(proto.leadId);
   logActivity(proto.leadId, 'PROTOTYPE_DEPLOYED', `Deployed prototype "${proto.slug}" to Vercel staging (${stagingUrl})`, {
     stagingUrl,
     provider: 'Vercel',

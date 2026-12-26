@@ -131,8 +131,8 @@ export function IntegrationsComplianceView({
                 detail: 'Every prototype includes robots noindex,nofollow, SactanX concept disclosure banners, and isolated staging URLs.',
               },
               {
-                title: 'EU GDPR / UK PECR B2B Outreach Compliance',
-                detail: 'Uses only legitimate public corporate business contacts, documents data provenance per field, enforces human review, and honors instant opt-out & permanent suppression.',
+                title: 'Global B2B Outreach & Privacy Compliance',
+                detail: 'Uses only legitimate public business contacts, documents data provenance per field, enforces human review, and honors instant opt-out & permanent suppression (CAN-SPAM, GDPR, UK PECR & local laws).',
               },
               {
                 title: 'One-Click Signed Unsubscribe (/unsubscribe)',

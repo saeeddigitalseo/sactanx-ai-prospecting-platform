@@ -9,7 +9,9 @@
     "start": "next start -p 3000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "npx tsx scripts/run-five-business-test.ts"
+    "test:e2e": "npx tsx scripts/run-five-business-test.ts",
+    "campaign:europe100": "npx tsx scripts/run-100-europe-campaign.ts",
+    "campaign:eu-realestate100": "npx tsx scripts/run-100-europe-realestate.ts"
   },
   "dependencies": {
     "jszip": "^3.10.1",
