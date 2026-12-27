@@ -25,7 +25,7 @@ export function getAppConfig() {
     netlifyAccountSlug: process.env.NETLIFY_ACCOUNT_SLUG || '',
     vercelToken: process.env.VERCEL_TOKEN || '',
     vercelTeamId: process.env.VERCEL_TEAM_ID || '',
-    outreachDeliveryMode: (process.env.OUTREACH_DELIVERY_MODE || 'safe_preview') as 'live' | 'safe_preview',
+    outreachDeliveryMode: (process.env.OUTREACH_DELIVERY_MODE || 'safe_preview') as 'live' | 'gmail' | 'safe_preview',
     resendApiKey: process.env.RESEND_API_KEY || '',
     smtpHost: process.env.SMTP_HOST || '',
     smtpPort: Number(process.env.SMTP_PORT || '587'),

@@ -125,15 +125,22 @@ async function main() {
       skippedBrokenPreview += 1;
       continue;
     }
-    try {
-      const check = await fetch(previewUrl, { method: 'HEAD', signal: AbortSignal.timeout(8000) });
-      if (check.status !== 200) {
-        console.log(`  [SKIP] ${lead.businessName}: live Netlify URL returned HTTP ${check.status} (${previewUrl})`);
-        skippedBrokenPreview += 1;
-        continue;
+    let previewOk = false;
+    let lastPreviewErr = '';
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const check = await fetch(previewUrl, { method: 'GET', signal: AbortSignal.timeout(12000) });
+        if (check.status === 200) {
+          previewOk = true;
+          break;
+        }
+        lastPreviewErr = `HTTP ${check.status}`;
+      } catch (err) {
+        lastPreviewErr = err instanceof Error ? err.message : String(err);
       }
-    } catch (err) {
-      console.log(`  [SKIP] ${lead.businessName}: live Netlify URL unreachable (${err instanceof Error ? err.message : String(err)})`);
+    }
+    if (!previewOk) {
+      console.log(`  [SKIP] ${lead.businessName}: live Netlify URL failed (${lastPreviewErr}) (${previewUrl})`);
       skippedBrokenPreview += 1;
       continue;
     }
@@ -176,14 +183,14 @@ async function main() {
       body: bodyText,
       previewUrl,
       complianceChecks: updatedCompliance,
-      approvalStatus: 'APPROVED',
+      approvalStatus: MODE === 'send' ? 'APPROVED' : 'AWAITING_APPROVAL',
       sendingStatus: MODE === 'send' ? 'SENT_LIVE' : 'DRAFT',
       sentAt: MODE === 'send' ? now.toISOString() : null,
       deliveryLog: {
         provider: 'Gmail CLI (saeedseowla@gmail.com)',
         action: MODE,
         response: out,
-        dispatchedAt: now.toISOString(),
+        preparedAt: now.toISOString(),
       },
     });
 

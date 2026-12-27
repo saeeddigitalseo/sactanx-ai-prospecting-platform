@@ -1,4 +1,8 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import nodemailer from 'nodemailer';
 import { getAppConfig } from '../config';
 import {
@@ -376,7 +380,45 @@ async function deliverEmailTransport(email: EmailRecord): Promise<{
     }
   }
 
-  // Safe Preview Mode (default until live SMTP/Resend & SPF/DKIM/DMARC are configured)
+  // Connected Gmail CLI delivery (when user explicitly clicks APPROVE & SEND and OUTREACH_DELIVERY_MODE=gmail)
+  if (process.env.OUTREACH_DELIVERY_MODE === 'gmail') {
+    const tmpFile = path.join(os.tmpdir(), `sactanx-send-${email.id}.txt`);
+    try {
+      fs.writeFileSync(tmpFile, email.body, 'utf8');
+      const safeSubject = email.subject
+        .replace(/"/g, "'")
+        .replace(/%/g, ' percent')
+        .replace(/&/g, ' and ')
+        .replace(/[|<>]/g, '-')
+        .trim();
+      const res = spawnSync(
+        'gmail',
+        ['mutate', 'send', '--to', to, '--subject', safeSubject, '--body-file', tmpFile],
+        { encoding: 'utf8', shell: true, timeout: 25000 }
+      );
+      const output = `${res.stdout || ''}\n${res.stderr || ''}`.trim();
+      if (res.status === 0) {
+        return {
+          sendingStatus: 'SENT_LIVE',
+          deliveryLog: { provider: 'Gmail CLI', response: output, sentAt: new Date().toISOString() },
+        };
+      }
+      return { sendingStatus: 'FAILED', deliveryLog: { provider: 'Gmail CLI', error: output } };
+    } catch (err) {
+      return {
+        sendingStatus: 'FAILED',
+        deliveryLog: { provider: 'Gmail CLI', error: err instanceof Error ? err.message : String(err) },
+      };
+    } finally {
+      try {
+        fs.unlinkSync(tmpFile);
+      } catch {
+        // ignore cleanup error
+      }
+    }
+  }
+
+  // Safe Preview Mode (default until live SMTP/Resend/Gmail & SPF/DKIM/DMARC are configured)
   return {
     sendingStatus: 'SENT_SAFE_PREVIEW',
     deliveryLog: {
