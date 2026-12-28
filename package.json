@@ -13,6 +13,7 @@
     "campaign:europe100": "npx tsx scripts/run-100-europe-campaign.ts",
     "campaign:eu-realestate100": "npx tsx scripts/run-100-europe-realestate.ts",
     "campaign:eu-realestate-expand200": "npx tsx scripts/expand-200-europe-realestate.ts",
+    "campaign:300": "npx tsx scripts/run-300-business-campaign.ts",
     "outreach:send-gmail": "npx tsx scripts/send-verified-outreach-gmail.ts"
   },
   "dependencies": {

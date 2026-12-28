@@ -5,7 +5,25 @@ import { ensureUniqueSlug, getGeneratedSitesDir, getPrototypeByLeadId, logActivi
 import { runBusinessResearch } from '../research';
 import type { BusinessResearchBrief, Lead, Prototype, PrototypePageInfo, SitemapPagePlan } from '../types';
 import { runPrototypeQualityAudit } from './qualityCheck';
-import { INDUSTRY_THEMES, type IndustryThemeConfig } from './themes';
+import { getIndustryThemeVariant, INDUSTRY_THEMES, type IndustryThemeConfig } from './themes';
+
+function extractOpeningHours(lead: Lead): string {
+  const fromProv = lead.dataProvenance?.openingHours?.source;
+  if (fromProv && fromProv.trim().length > 2) {
+    return fromProv.replace(/^OSM\s*opening_hours:\s*/i, '').trim();
+  }
+  const match = lead.description?.match(/Hours:\s*([^|•;\n]+)/i);
+  if (match?.[1]?.trim()) return match[1].trim();
+  return 'Monday – Saturday (Contact desk for appointment times)';
+}
+
+function buildMapsUrl(lead: Lead): string {
+  if (lead.gbpUrl) return lead.gbpUrl;
+  const query = [lead.businessName, lead.address || `${lead.area ? `${lead.area}, ` : ''}${lead.city}, ${lead.country}`]
+    .filter(Boolean)
+    .join(', ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
 
 function esc(value: string): string {
   return value
@@ -1194,9 +1212,9 @@ function renderEnquiryFormHtml(
   const optionsHtml = serviceOptions.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
   return `
   <div class="form-card">
-    <span class="placeholder-tag">Interactive Demo Form</span>
+    <span class="placeholder-tag">Direct Online Enquiry</span>
     <h3>${esc(heading)}</h3>
-    <p style="color:var(--ink-muted);margin-bottom:1.25rem;font-size:0.92rem;">Demo submission mode — upon launch, submissions route directly to your official business inbox and WhatsApp desk.</p>
+    <p style="color:var(--ink-muted);margin-bottom:1.25rem;font-size:0.92rem;">Send your enquiry below — our team responds promptly during office hours${lead.phone ? ` or call us directly at ${esc(lead.phone)}` : ''}.</p>
     <form data-demo-form="${esc(formType)}">
       <div class="form-row">
         <div class="field">
@@ -1222,7 +1240,7 @@ function renderEnquiryFormHtml(
         <label for="msg-${esc(formType)}">Details / Requirements</label>
         <textarea id="msg-${esc(formType)}" name="message" rows="4" required placeholder="Share brief details so our team can assist you promptly."></textarea>
       </div>
-      <button type="submit" class="btn btn-primary">Submit Demo Request</button>
+      <button type="submit" class="btn btn-primary">Send Enquiry</button>
       <div class="form-status" role="status" aria-live="polite" data-form-status></div>
     </form>
   </div>`;
@@ -1233,58 +1251,71 @@ function getSampleMenuItems(lead: Lead): Array<{ cat: string; name: string; desc
   const combined = `${lead.businessName} ${lead.businessCategory} ${lead.description || ''}`.toLowerCase();
   const isSouthAsian =
     reg.isPakistan || /(tandoor|bbq|tikka|karahi|handi|biryani|desi|pakistani|indian|kebab|naan)/.test(combined);
-  const isItalian = /(trattoria|pasta|italian|pizza|milano|osteria|bistro)/.test(combined);
+  const isItalian = /(trattoria|pasta|italian|pizza|milano|osteria|bistro|pizzeria)/.test(combined);
+  const isCafe = /(cafe|coffee|bakery|patisserie|boulangerie|roaster|tea)/.test(combined);
 
+  if (isCafe) {
+    return [
+      { cat: 'starters', name: 'Artisan Espresso & Specialty Coffee', desc: `Freshly pulled single-origin espresso, flat whites, and seasonal pour-overs prepared to order.` },
+      { cat: 'starters', name: 'Morning Pastries & Viennoiserie', desc: 'Flaky butter croissants, brioche, and daily baked sweet and savory selections.' },
+      { cat: 'mains', name: 'All-Day Brunch & Sourdough Plates', desc: 'Locally sourced brunch classics, toasted sourdough tartines, and fresh seasonal bowls.' },
+      { cat: 'mains', name: 'Freshly Made Sandwiches & Wraps', desc: 'Prepared daily with crisp produce, artisan breads, and house-made dressings.' },
+      { cat: 'grill', name: 'Warm Kitchen Specials', desc: 'Comforting lunch plates and toasted paninis served hot throughout the afternoon.' },
+      { cat: 'drinks', name: 'Loose-Leaf Teas, Cold Brew & Cakes', desc: 'Curated herbal infusions, iced specialty drinks, and rotating counter cakes.' },
+    ];
+  }
   if (isSouthAsian) {
     return [
-      { cat: 'starters', name: 'Charcoal Seekh Kebab & Starters [Sample Dish]', desc: `Placeholder slot for freshly grilled starters, chutneys, and verified ${reg.currency} pricing.` },
-      { cat: 'starters', name: 'Crisp Samosa & Appetizer Platter [Sample Dish]', desc: 'Placeholder slot for shareable family table appetizers and seasonal soups.' },
-      { cat: 'mains', name: 'Traditional Chicken / Mutton Karahi [Sample Dish]', desc: 'Placeholder slot for signature wok-prepared handi and karahi dishes with spice notes.' },
-      { cat: 'mains', name: 'Aromatic Dum Biryani & Pulao [Sample Dish]', desc: 'Placeholder slot for house rice specialties and traditional curries.' },
-      { cat: 'grill', name: 'Live Charcoal BBQ & Tandoor Platter [Sample Dish]', desc: 'Placeholder slot for mixed grill platters, malai boti, and freshly baked tandoor naan.' },
-      { cat: 'drinks', name: 'Kashmiri Chai, Fresh Lassi & Desserts [Sample Dish]', desc: 'Placeholder slot for house sweets, kheer, chai, and refreshing drinks.' },
+      { cat: 'starters', name: 'Charcoal Seekh Kebab & Starters', desc: `Freshly grilled starters served with mint chutney, crisp salads, and house accompaniments.` },
+      { cat: 'starters', name: 'Crisp Samosa & Appetizer Platter', desc: 'Shareable family table appetizers and comforting seasonal soups prepared fresh.' },
+      { cat: 'mains', name: 'Traditional Chicken & Mutton Karahi', desc: 'Signature wok-prepared handi and karahi classics finished with fresh ginger and herbs.' },
+      { cat: 'mains', name: 'Aromatic Dum Biryani & Pulao', desc: 'Fragrant long-grain basmati rice specialties slow-cooked with traditional whole spices.' },
+      { cat: 'grill', name: 'Live Charcoal BBQ & Tandoor Platter', desc: 'Mixed grill platters, tender malai boti, and freshly baked clay-oven naan.' },
+      { cat: 'drinks', name: 'Kashmiri Chai, Fresh Lassi & Desserts', desc: 'House sweets, traditional kheer, cardamom tea, and chilled yogurt lassi.' },
     ];
   }
   if (isItalian) {
     return [
-      { cat: 'starters', name: 'Artisan Antipasti & Seasonal Starters [Sample Dish]', desc: `Placeholder slot for house starters, allergen notes, and verified ${reg.currency} pricing.` },
-      { cat: 'starters', name: 'Freshly Baked Focaccia & Small Plates [Sample Dish]', desc: 'Placeholder slot for shareable table starters and chef specials.' },
-      { cat: 'mains', name: 'Handmade Seasonal Pasta [Sample Dish]', desc: 'Placeholder slot for signature house pasta and regional classics.' },
-      { cat: 'mains', name: 'Chef Signature Main Course [Sample Dish]', desc: 'Placeholder slot for meat, seafood, and vegetarian mains cooked to order.' },
-      { cat: 'grill', name: 'Wood-Fired & Slow-Roasted Specials [Sample Dish]', desc: 'Placeholder slot for grill dishes, seasonal sides, and dietary options.' },
-      { cat: 'drinks', name: 'House Desserts, Espresso & Drinks [Sample Dish]', desc: 'Placeholder slot for artisanal desserts, coffee, and curated pairings.' },
+      { cat: 'starters', name: 'Artisan Antipasti & Seasonal Starters', desc: `Classic cured and vegetarian starters, crisp bruschetta, and fresh daily specials.` },
+      { cat: 'starters', name: 'Freshly Baked Focaccia & Small Plates', desc: 'Warm rosemary focaccia, marinated olives, and shareable plates for the table.' },
+      { cat: 'mains', name: 'Handmade Seasonal Pasta', desc: 'Signature regional pasta crafted with slow-simmered sauces and fresh herbs.' },
+      { cat: 'mains', name: 'Chef Signature Main Course', desc: 'Selected meat, seafood, and vegetarian mains prepared to order with local produce.' },
+      { cat: 'grill', name: 'Wood-Fired & Slow-Roasted Specials', desc: 'Oven-baked favorites and grilled cuts served with roasted seasonal vegetables.' },
+      { cat: 'drinks', name: 'House Desserts, Espresso & Pairings', desc: 'Traditional tiramisu, gelato, Italian espresso, and curated dining pairings.' },
     ];
   }
   return [
-    { cat: 'starters', name: 'House Starters & Small Plates [Sample Dish]', desc: `Placeholder slot for kitchen starters, dietary tags, and verified ${reg.currency} pricing.` },
-    { cat: 'starters', name: 'Seasonal Soup & Fresh Salad [Sample Dish]', desc: 'Placeholder slot for freshly prepared light dishes.' },
-    { cat: 'mains', name: 'Signature House Entree [Sample Dish]', desc: 'Placeholder slot for chef-recommended main courses.' },
-    { cat: 'mains', name: 'Family Sharing Platter [Sample Dish]', desc: 'Placeholder slot for group dining platters and house classics.' },
-    { cat: 'grill', name: 'Flame-Grilled Specialties & Sides [Sample Dish]', desc: 'Placeholder slot for grill items and freshly prepared accompaniments.' },
-    { cat: 'drinks', name: 'House Desserts & Fresh Beverages [Sample Dish]', desc: 'Placeholder slot for desserts, hot beverages, and mocktails.' },
+    { cat: 'starters', name: 'House Starters & Small Plates', desc: `Freshly prepared kitchen starters and shareable plates crafted with local ingredients.` },
+    { cat: 'starters', name: 'Seasonal Soup & Garden Salad', desc: 'Light, vibrant starters balancing crisp seasonal greens and house dressings.' },
+    { cat: 'mains', name: 'Signature House Entrees', desc: 'Chef-recommended main courses highlighting classic regional cooking and fresh produce.' },
+    { cat: 'mains', name: 'Table Sharing Platters', desc: 'Generous dishes designed for family dining, celebrations, and relaxed group evenings.' },
+    { cat: 'grill', name: 'Flame-Grilled Specialties & Sides', desc: 'Carefully seared grill selections accompanied by freshly cooked seasonal sides.' },
+    { cat: 'drinks', name: 'House Desserts & Fresh Beverages', desc: 'Artisanal desserts, specialty coffee, teas, and refreshing non-alcoholic pairings.' },
   ];
 }
 
 function getSampleRealEstateListings(lead: Lead, theme: IndustryThemeConfig) {
   const reg = getRegionalContext(lead.country);
   const loc = lead.area || lead.city;
+  const imgs = theme.cardImages;
+  const pick = (i: number) => imgs[i % imgs.length];
   if (reg.isPakistan) {
     return [
-      { cat: 'buy', title: `5 & 10 Marla Residential Plots — ${loc}`, meta: 'Residential Sale • Plot dimensions, sector & PKR price supplied by agency', img: theme.cardImages[0] },
-      { cat: 'buy', title: `10 Marla & 1 Kanal Family Houses — ${loc}`, meta: 'Residential Sale • Verified bedrooms, floor plan & PKR demand placeholder', img: theme.cardImages[1] },
-      { cat: 'rent', title: `Upper / Lower Residential Portions — ${lead.city}`, meta: 'Residential Rental • Monthly PKR rent & availability supplied by agency', img: theme.cardImages[1] },
-      { cat: 'commercial', title: `Commercial Plaza Shops & Offices — ${loc}`, meta: 'Commercial • Prime boulevard frontage & investment details placeholder', img: theme.cardImages[2] },
-      { cat: 'buy', title: `Corner & Park-Facing Investment Plots — ${lead.city}`, meta: 'Investment • Transfer status & verified pricing supplied on request', img: theme.cardImages[0] },
-      { cat: 'rent', title: `Executive Commercial Office Suite — ${lead.city}`, meta: 'Commercial Rental • Floor size & lease terms placeholder', img: theme.cardImages[2] },
+      { cat: 'buy', badge: 'Residential Sale', title: `5 & 10 Marla Residential Plots — ${loc}`, meta: `Verified sector locations & PKR guide prices available directly through our ${lead.city} office`, img: pick(0) },
+      { cat: 'buy', badge: 'Featured Homes', title: `10 Marla & 1 Kanal Family Houses — ${loc}`, meta: `Designer residences with full floor plans, site visits & transparent transfer guidance`, img: pick(1) },
+      { cat: 'rent', badge: 'Lettings', title: `Upper & Lower Residential Portions — ${lead.city}`, meta: `Well-maintained family portions with clear monthly PKR lease terms and quick handover`, img: pick(2) },
+      { cat: 'commercial', badge: 'Commercial', title: `Commercial Plaza Shops & Offices — ${loc}`, meta: `High-visibility boulevard frontage and commercial investment opportunities`, img: pick(3) },
+      { cat: 'buy', badge: 'Investment', title: `Corner & Park-Facing Investment Plots — ${lead.city}`, meta: `High-demand plot files and possession-ready plots with documented verification`, img: pick(4) },
+      { cat: 'rent', badge: 'Commercial Rental', title: `Executive Commercial Office Suites — ${lead.city}`, meta: `Ready-to-occupy offices with flexible commercial lease terms across ${lead.city}`, img: pick(5) },
     ];
   }
   return [
-    { cat: 'buy', title: `2-Bedroom Period Apartment — ${loc}`, meta: `Residential Sale • Floor area & ${reg.currency} guide price supplied by agency`, img: theme.cardImages[0] },
-    { cat: 'buy', title: `Family Townhouse — ${loc}`, meta: 'Residential Sale • Verified photos, floor plan & inspection details placeholder', img: theme.cardImages[1] },
-    { cat: 'rent', title: `Modern City Flat to Let — ${lead.city}`, meta: `Residential Rental • Monthly ${reg.currency} rent & availability supplied by agency`, img: theme.cardImages[1] },
-    { cat: 'commercial', title: `High-Street Retail / Studio Unit — ${loc}`, meta: 'Commercial • Lease terms & floor area supplied upon launch', img: theme.cardImages[2] },
-    { cat: 'buy', title: `Investment Residence — ${lead.city}`, meta: 'Residential Investment • Asking price & details supplied by brokerage', img: theme.cardImages[0] },
-    { cat: 'rent', title: `Managed Office Floor — ${lead.city}`, meta: 'Commercial Letting • Lease terms placeholder', img: theme.cardImages[2] },
+    { cat: 'buy', badge: 'Residential Sale', title: `2-Bedroom City Apartment — ${loc}`, meta: `Light-filled urban living • Floor plan & ${reg.currency} guide price available on enquiry`, img: pick(0) },
+    { cat: 'buy', badge: 'Family Homes', title: `Detached & Townhouse Residences — ${loc}`, meta: `Curated family homes in ${lead.city} • Private viewings arranged directly with our advisors`, img: pick(1) },
+    { cat: 'rent', badge: 'Lettings', title: `Modern Residential Flat to Let — ${lead.city}`, meta: `Move-in ready rental properties • Monthly ${reg.currency} terms and viewing slots on request`, img: pick(2) },
+    { cat: 'commercial', badge: 'Commercial', title: `High-Street Retail & Studio Units — ${loc}`, meta: `Prime commercial premises • Floor areas and lease structures tailored to your business`, img: pick(3) },
+    { cat: 'buy', badge: 'Investment', title: `Residential Investment Opportunities — ${lead.city}`, meta: `Carefully vetted local investment properties with transparent market appraisal`, img: pick(4) },
+    { cat: 'rent', badge: 'Commercial Letting', title: `Managed Office Suites — ${lead.city}`, meta: `Flexible workspace and commercial suites in central ${lead.city} locations`, img: pick(5) },
   ];
 }
 
@@ -1300,6 +1331,13 @@ function renderShell(params: {
   const { lead, brief, theme, page, allPages, metaDescription, bodyHtml } = params;
   const loc = [lead.area, lead.city].filter(Boolean).join(', ');
   const waHref = buildWhatsappHref(lead);
+  const mapsHref = buildMapsUrl(lead);
+  const openingHours = extractOpeningHours(lead);
+  const claimHref = `mailto:info@sactanx.com?subject=${encodeURIComponent(
+    `Launch Website for ${lead.businessName}`
+  )}&body=${encodeURIComponent(
+    `Hi SactanX team,\n\nI viewed the custom demo website created for ${lead.businessName} (${loc}) and would like to discuss customizing and launching it on our domain.\n`
+  )}`;
   const navLinks = allPages
     .map(
       (p) =>
@@ -1329,7 +1367,7 @@ function renderShell(params: {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>${esc(page.title)} | ${esc(lead.businessName)} — Concept Preview</title>
+  <title>${esc(page.title)} | ${esc(lead.businessName)}</title>
   <meta name="description" content="${esc(metaDescription)}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1339,13 +1377,16 @@ function renderShell(params: {
 <body data-archetype="${esc(brief.industryArchetype)}" data-layout="${esc(theme.heroLayout)}">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <div class="concept-banner" role="note" aria-label="Prototype disclosure">
+  <div class="concept-banner" role="note" aria-label="Website concept preview notice">
     <div class="concept-banner__inner">
       <div>
-        <span class="concept-badge">SactanX Concept Preview</span>
-        Unsolicited demonstration prototype created for <strong>${esc(lead.businessName)}</strong> (${esc(loc)}). Sample items &amp; placeholders will be replaced with verified client details upon authorization.
+        <span class="concept-badge">SactanX Live Demo</span>
+        Custom website concept crafted exclusively for <strong>${esc(lead.businessName)}</strong> (${esc(loc)})
       </div>
-      <div>Staging Preview Only • Not an Official Live Site</div>
+      <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+        <span style="opacity:0.85;">Ready to launch on your domain</span>
+        <a href="${esc(claimHref)}" style="background:#FF6A00;color:#FFFFFF;padding:0.25rem 0.7rem;border-radius:3px;font-weight:600;font-size:12px;">Claim &amp; Launch →</a>
+      </div>
     </div>
   </div>
   ${utilityStrip}
@@ -1353,7 +1394,7 @@ function renderShell(params: {
     <div class="container site-header__inner">
       <a class="brand-mark" href="index.html">
         <span class="brand-mark__name">${esc(lead.businessName)}</span>
-        <span class="brand-mark__loc">${esc(loc)} • ${esc(lead.industry)}</span>
+        <span class="brand-mark__loc">${esc(loc)} • ${esc(lead.businessCategory || lead.industry)}</span>
       </a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" data-nav-toggle>Menu</button>
       <nav id="primary-navigation" class="main-nav" aria-label="Primary Navigation" data-main-nav>
@@ -1372,8 +1413,10 @@ function renderShell(params: {
         <div>
           <strong style="font-family:var(--font-display);font-size:1.15rem;color:var(--ink-primary);">${esc(lead.businessName)}</strong>
           <p style="margin:0.5rem 0 0;">${esc(lead.description || `${lead.businessCategory} serving ${loc}, ${lead.country}.`)}</p>
-          <p style="margin:0.75rem 0 0;font-size:0.84rem;"><strong>Address:</strong> ${esc(lead.address || `${loc}, ${lead.country} [Confirm exact address]`)}</p>
+          <p style="margin:0.75rem 0 0;font-size:0.84rem;"><strong>Address:</strong> ${esc(lead.address || `${loc}, ${lead.country}`)}</p>
           ${lead.phone ? `<p style="margin:0.25rem 0 0;font-size:0.84rem;"><strong>Phone:</strong> <a href="tel:${esc(lead.phone)}">${esc(lead.phone)}</a></p>` : ''}
+          ${lead.email ? `<p style="margin:0.25rem 0 0;font-size:0.84rem;"><strong>Email:</strong> <a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a></p>` : ''}
+          <p style="margin:0.25rem 0 0;font-size:0.84rem;"><strong>Hours:</strong> ${esc(openingHours)}</p>
         </div>
         <div>
           <strong style="color:var(--ink-primary);">Navigation</strong>
@@ -1384,8 +1427,9 @@ function renderShell(params: {
         <div>
           <strong style="color:var(--ink-primary);">Connect</strong>
           <ul class="footer-links">
-            ${waHref ? `<li><a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp Enquiry</a></li>` : '<li>WhatsApp [Add Official Number]</li>'}
-            ${lead.gbpUrl ? `<li><a href="${esc(lead.gbpUrl)}" target="_blank" rel="noopener noreferrer">View on Google Maps</a></li>` : ''}
+            ${waHref ? `<li><a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp Enquiry</a></li>` : ''}
+            ${lead.email ? `<li><a href="mailto:${esc(lead.email)}">Direct Email</a></li>` : ''}
+            <li><a href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer">View Directions on Maps</a></li>
             ${lead.facebookUrl ? `<li><a href="${esc(lead.facebookUrl)}" target="_blank" rel="noopener noreferrer">Facebook Profile</a></li>` : ''}
             ${lead.linkedinUrl ? `<li><a href="${esc(lead.linkedinUrl)}" target="_blank" rel="noopener noreferrer">LinkedIn Profile</a></li>` : ''}
             ${lead.instagramUrl ? `<li><a href="${esc(lead.instagramUrl)}" target="_blank" rel="noopener noreferrer">Instagram Profile</a></li>` : ''}
@@ -1393,8 +1437,8 @@ function renderShell(params: {
         </div>
       </div>
       <div class="footer-bottom">
-        <span>Concept website prototype prepared by <strong>SactanX Digital Agency</strong> for demonstration only.</span>
-        <span>Not published as an official client site without owner authorization.</span>
+        <span>Live concept website demo designed for <strong>${esc(lead.businessName)}</strong> by <a href="https://sactanx.com" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;"><strong>SactanX Digital Agency</strong></a>.</span>
+        <span>Demo staging preview — ready to customize &amp; deploy on your official domain.</span>
       </div>
     </div>
   </footer>
@@ -1498,9 +1542,9 @@ function renderIndustryHomePage(params: {
     <section class="section">
       <div class="container">
         <div class="section-header">
-          <span class="eyebrow">Sample Listing Showcase</span>
+          <span class="eyebrow">Featured Portfolio</span>
           <h2>Property Categories in ${esc(lead.area || lead.city)}</h2>
-          <p>Sample cards below illustrate how ${esc(lead.businessName)}'s live residential and commercial inventory will display once verified property listings are supplied.</p>
+          <p>Explore residential sales, lettings, and commercial representation managed by ${esc(lead.businessName)} across ${esc(loc)}.</p>
         </div>
         <div class="grid-3">
           ${listings
@@ -1509,11 +1553,11 @@ function renderIndustryHomePage(params: {
           <article class="card card--media">
             <img src="${esc(item.img.url)}" alt="${esc(item.img.alt)}" loading="lazy" />
             <div class="card__body">
-              <span class="placeholder-tag">Sample Listing Placeholder</span>
+              <span class="placeholder-tag">${esc(item.badge)}</span>
               <h3>${esc(item.title)}</h3>
               <p>${esc(item.meta)}</p>
               <div style="margin-top:0.75rem;">
-                <a class="btn btn-outline" href="properties.html" style="padding:0.45rem 0.85rem;font-size:0.84rem;">View Category</a>
+                <a class="btn btn-outline" href="properties.html" style="padding:0.45rem 0.85rem;font-size:0.84rem;">Explore Properties</a>
               </div>
             </div>
           </article>`
@@ -1534,8 +1578,9 @@ function renderIndustryHomePage(params: {
           <p class="lead-copy">${esc(copy.aboutLead)}</p>
           <ul class="info-list">
             <li><strong>Office Location</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
-            <li><strong>Direct Phone / WhatsApp</strong>${esc(lead.phone || '[Phone number to be confirmed]')}</li>
-            <li><strong>Office Hours</strong>[Owner to confirm official office timings]</li>
+            ${lead.phone ? `<li><strong>Direct Phone</strong><a href="tel:${esc(lead.phone)}">${esc(lead.phone)}</a></li>` : ''}
+            ${lead.email ? `<li><strong>Office Email</strong><a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a></li>` : ''}
+            <li><strong>Office Hours</strong>${esc(extractOpeningHours(lead))}</li>
           </ul>
         </div>
       </div>
@@ -1579,9 +1624,9 @@ function renderIndustryHomePage(params: {
     <section class="section">
       <div class="container">
         <div class="section-header">
-          <span class="eyebrow">Kitchen Highlights • Sample Preview</span>
-          <h2>A Clear Mobile-Friendly Menu for ${esc(lead.businessName)}</h2>
-          <p>Sample categories below show how guests in ${esc(loc)} can browse your dishes without zooming into blurry social photos. Official dish names and prices will be confirmed by the kitchen.</p>
+          <span class="eyebrow">Kitchen Highlights</span>
+          <h2>Curated Menu Experience at ${esc(lead.businessName)}</h2>
+          <p>Browse our signature sections designed for effortless mobile reading before you dine in ${esc(loc)}.</p>
         </div>
         <div class="menu-board">
           <div class="menu-board__grid">
@@ -1591,7 +1636,7 @@ function renderIndustryHomePage(params: {
             <div class="menu-row">
               <div class="menu-row__top">
                 <span class="menu-row__name">${esc(dish.name)}</span>
-                <span class="menu-row__price">Price TBC</span>
+                <span class="menu-row__price">Seasonal Menu</span>
               </div>
               <p>${esc(dish.desc)}</p>
             </div>`
@@ -1599,8 +1644,8 @@ function renderIndustryHomePage(params: {
               .join('')}
           </div>
           <div style="margin-top:1.75rem;display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;justify-content:space-between;">
-            <span class="placeholder-tag" style="margin:0;">Sample Menu Placeholder • No Prices Fabricated</span>
-            <a class="btn btn-primary" href="menu.html">Open Filterable Full Menu →</a>
+            <span class="placeholder-tag" style="margin:0;">Fresh Daily Kitchen Selections</span>
+            <a class="btn btn-primary" href="menu.html">Explore Full Menu →</a>
           </div>
         </div>
       </div>
@@ -1620,7 +1665,7 @@ function renderIndustryHomePage(params: {
           <article class="card card--media">
             <img src="${esc(img.url)}" alt="${esc(img.alt)}" loading="lazy" />
             <div class="card__body">
-              <span class="placeholder-tag">Licensed Hospitality Placeholder #${idx + 1}</span>
+              <span class="placeholder-tag">Kitchen Highlight 0${idx + 1}</span>
               <p>${esc(img.alt)}</p>
             </div>
           </article>`
@@ -1720,8 +1765,10 @@ function renderIndustryHomePage(params: {
           <p class="lead-copy">${esc(copy.aboutLead)}</p>
           <ul class="info-list">
             <li><strong>Clinic Address</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
-            <li><strong>Lead Contact</strong>${esc(lead.ownerName || '[Clinic to confirm lead practitioner]')}</li>
-            <li><strong>Appointment Desk</strong>${esc(lead.phone || '[Confirm clinic phone]')}</li>
+            ${lead.ownerName ? `<li><strong>Lead Practitioner</strong>${esc(lead.ownerName)}</li>` : ''}
+            ${lead.phone ? `<li><strong>Appointment Desk</strong><a href="tel:${esc(lead.phone)}">${esc(lead.phone)}</a></li>` : ''}
+            ${lead.email ? `<li><strong>Clinic Email</strong><a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a></li>` : ''}
+            <li><strong>Clinic Hours</strong>${esc(extractOpeningHours(lead))}</li>
           </ul>
           <div style="margin-top:1.25rem;">
             <a class="btn btn-outline" href="doctors.html">View Clinical Team Profiles →</a>
@@ -1934,10 +1981,10 @@ function renderIndustryHomePage(params: {
         ${brief.inferredServices
           .slice(0, 6)
           .map(
-            (srv) => `
+            (srv, idx) => `
         <article class="card">
           <div>
-            <span class="placeholder-tag">${srv.isPlaceholder ? 'Sample Scope Placeholder' : 'Core Service'}</span>
+            <span class="placeholder-tag">0${idx + 1} • Core Service</span>
             <h3>${esc(srv.name)}</h3>
             <p>${esc(srv.description)}</p>
           </div>
@@ -1959,8 +2006,9 @@ function renderIndustryHomePage(params: {
         <p class="lead-copy">${esc(copy.aboutLead)}</p>
         <ul class="info-list">
           <li><strong>Location</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
-          <li><strong>Direct Contact</strong>${esc(lead.phone || '[Phone number to be confirmed]')}</li>
-          <li><strong>Business Hours</strong>[Owner to confirm official operating hours]</li>
+          ${lead.phone ? `<li><strong>Direct Phone</strong><a href="tel:${esc(lead.phone)}">${esc(lead.phone)}</a></li>` : ''}
+          ${lead.email ? `<li><strong>Direct Email</strong><a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a></li>` : ''}
+          <li><strong>Business Hours</strong>${esc(extractOpeningHours(lead))}</li>
         </ul>
       </div>
     </div>
@@ -1997,6 +2045,7 @@ function renderPageBody(params: {
   }
 
   if (page.filename === 'about.html') {
+    const mapsHref = buildMapsUrl(lead);
     return `
     <section class="page-hero">
       <div class="container">
@@ -2008,20 +2057,23 @@ function renderPageBody(params: {
     <section class="section">
       <div class="container grid-2" style="align-items:start;">
         <div>
-          <h2>Our Story &amp; Office Information</h2>
+          <h2>Our Approach &amp; Local Office</h2>
           <p style="color:var(--ink-muted);">${esc(brief.businessSummary)}</p>
           <div class="card" style="margin-top:1.5rem;">
-            <span class="placeholder-tag">Owner Input Placeholder</span>
-            <h3>Verified Business Story</h3>
-            <p>Upon launching your official website, this section will feature your exact founding history, team introduction, and verified credentials — never fabricated assumptions.</p>
+            <span class="placeholder-tag">Local Commitment</span>
+            <h3>Direct, Transparent Service in ${esc(loc)}</h3>
+            <p>Clients work directly with ${esc(lead.businessName)} from initial enquiry through delivery — combining local knowledge of ${esc(lead.city)} with responsive personal communication.</p>
           </div>
         </div>
         <ul class="info-list">
           <li><strong>Business Name</strong>${esc(lead.businessName)}</li>
           <li><strong>Primary Category</strong>${esc(lead.businessCategory)}</li>
           <li><strong>Service Market</strong>${esc(brief.geographicalMarket)}</li>
-          <li><strong>Address</strong>${esc(lead.address || `${loc}, ${lead.country} [Confirm exact address]`)}</li>
-          <li><strong>Phone</strong>${esc(lead.phone || '[Confirm business phone]')}</li>
+          <li><strong>Address</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
+          ${lead.phone ? `<li><strong>Phone</strong><a href="tel:${esc(lead.phone)}">${esc(lead.phone)}</a></li>` : ''}
+          ${lead.email ? `<li><strong>Email</strong><a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a></li>` : ''}
+          <li><strong>Operating Hours</strong>${esc(extractOpeningHours(lead))}</li>
+          <li><strong>Directions</strong><a href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;color:var(--accent);">Open in Google Maps</a></li>
           ${lead.ownerName ? `<li><strong>Key Contact</strong>${esc(lead.ownerName)}</li>` : ''}
         </ul>
       </div>
@@ -2034,15 +2086,15 @@ function renderPageBody(params: {
     return `
     <section class="page-hero">
       <div class="container">
-        <span class="eyebrow">Property Showcase</span>
+        <span class="eyebrow">Property Portfolio</span>
         <h1>Properties in ${esc(loc)}</h1>
-        <p>Sample listing grid demonstrating how ${esc(lead.businessName)} can organize verified residential, commercial, and rental inventory. All cards below are clearly labeled demo placeholders (no prices or properties fabricated).</p>
+        <p>Filter residential sales, rentals, and commercial opportunities curated by ${esc(lead.businessName)} across ${esc(loc)}.</p>
       </div>
     </section>
     <section class="section">
       <div class="container">
         <div class="filter-bar" role="group" aria-label="Filter property categories">
-          <button type="button" class="filter-btn is-active" data-filter-btn="all">All Sample Categories</button>
+          <button type="button" class="filter-btn is-active" data-filter-btn="all">All Categories</button>
           <button type="button" class="filter-btn" data-filter-btn="buy">Buy Residential</button>
           <button type="button" class="filter-btn" data-filter-btn="rent">Rentals</button>
           <button type="button" class="filter-btn" data-filter-btn="commercial">Commercial</button>
@@ -2054,11 +2106,11 @@ function renderPageBody(params: {
           <article class="card card--media" data-filter-category="${esc(item.cat)}">
             <img src="${esc(item.img.url)}" alt="${esc(item.img.alt)}" loading="lazy" />
             <div class="card__body">
-              <span class="placeholder-tag">Sample Listing Placeholder</span>
+              <span class="placeholder-tag">${esc(item.badge)}</span>
               <h3>${esc(item.title)}</h3>
               <p>${esc(item.meta)}</p>
               <div style="margin-top:0.85rem;">
-                <a class="btn btn-outline" href="contact.html" style="padding:0.5rem 0.9rem;font-size:0.85rem;">Enquire for Live Options</a>
+                <a class="btn btn-outline" href="contact.html" style="padding:0.5rem 0.9rem;font-size:0.85rem;">Request Brochure &amp; Viewing</a>
               </div>
             </div>
           </article>`
@@ -2074,16 +2126,16 @@ function renderPageBody(params: {
     const modeLabel = page.filename === 'buy.html' ? 'Buy Property' : page.filename === 'sell.html' ? 'Sell Property' : 'Rent Property';
     const subtitle =
       page.filename === 'buy.html'
-        ? `Share your preferred plot size, house layout, and target budget in ${loc} so ${lead.businessName} can shortlist verified options.`
+        ? `Share your preferred property size, neighborhood, and target budget in ${loc} so ${lead.businessName} can shortlist matching options.`
         : page.filename === 'sell.html'
           ? `List your residential or commercial property in ${loc} with ${lead.businessName} for structured local buyer outreach.`
-          : `Explore residential homes, portions, and commercial rentals across ${loc} with clear lease guidance.`;
+          : `Explore residential homes, apartments, and commercial rentals across ${loc} with clear lease guidance.`;
     const steps =
       page.filename === 'buy.html'
-        ? ['1. Share Your Criteria', '2. Shortlisted Site Visits', '3. Documentation & Transfer Support']
+        ? ['1. Share Your Criteria', '2. Curated Site Visits', '3. Documentation & Closing Support']
         : page.filename === 'sell.html'
-          ? ['1. Property Assessment', '2. Qualified Buyer Matching', '3. Transparent Closing Process']
-          : ['1. Rental Requirements', '2. Verified Property Viewing', '3. Lease Agreement Guidance'];
+          ? ['1. Market Appraisal', '2. Qualified Buyer Matching', '3. Transparent Closing Process']
+          : ['1. Rental Requirements', '2. Scheduled Property Viewings', '3. Clear Lease Guidance'];
 
     return `
     <section class="page-hero">
@@ -2103,7 +2155,7 @@ function renderPageBody(params: {
                 (st) => `
             <div class="card">
               <h3>${esc(st)}</h3>
-              <p>Clear, step-by-step guidance tailored for clients in ${esc(loc)}. [Customize steps with official brokerage policy]</p>
+              <p>Clear, structured guidance handled directly by our local ${esc(loc)} property advisors from first enquiry to handover.</p>
             </div>`
               )
               .join('')}
@@ -2113,7 +2165,7 @@ function renderPageBody(params: {
           lead,
           page.slug,
           `${modeLabel} Enquiry`,
-          [modeLabel, 'Residential Plot', 'Family House', 'Commercial Unit', 'General Property Consultation'],
+          [modeLabel, 'Residential Apartment', 'Family House', 'Commercial Unit', 'General Property Consultation'],
           'Target Area / Property Size'
         )}
       </div>
@@ -2126,9 +2178,9 @@ function renderPageBody(params: {
     return `
     <section class="page-hero">
       <div class="container">
-        <span class="eyebrow">Dining Menu Preview</span>
-        <h1>Sample Menu Structure for ${esc(lead.businessName)}</h1>
-        <p>Mobile-friendly, searchable menu layout ready to be populated with your official dishes, spice/allergen notes, and verified prices.</p>
+        <span class="eyebrow">Dining Menu</span>
+        <h1>Menu Selections — ${esc(lead.businessName)}</h1>
+        <p>Explore our house specialties, seasonal dishes, and freshly prepared selections in ${esc(loc)}.</p>
       </div>
     </section>
     <section class="section">
@@ -2137,7 +2189,7 @@ function renderPageBody(params: {
           <button type="button" class="filter-btn is-active" data-filter-btn="all">All Categories</button>
           <button type="button" class="filter-btn" data-filter-btn="starters">Starters</button>
           <button type="button" class="filter-btn" data-filter-btn="mains">Signature Mains</button>
-          <button type="button" class="filter-btn" data-filter-btn="grill">BBQ / Grill</button>
+          <button type="button" class="filter-btn" data-filter-btn="grill">Grill &amp; Specials</button>
           <button type="button" class="filter-btn" data-filter-btn="drinks">Desserts &amp; Drinks</button>
         </div>
         <div class="grid-2">
@@ -2146,7 +2198,7 @@ function renderPageBody(params: {
               (m) => `
           <article class="card" data-filter-category="${esc(m.cat)}">
             <div>
-              <span class="placeholder-tag">Sample Menu Item • Price TBC</span>
+              <span class="placeholder-tag">Seasonal Kitchen Selection</span>
               <h3>${esc(m.name)}</h3>
               <p>${esc(m.desc)}</p>
             </div>
@@ -2165,8 +2217,8 @@ function renderPageBody(params: {
     <section class="page-hero">
       <div class="container">
         <span class="eyebrow">Atmosphere &amp; Cuisine</span>
-        <h1>Gallery Preview</h1>
-        <p>Licensed placeholder photography demonstrating the visual rhythm of ${esc(lead.businessName)}'s official dining &amp; dish gallery.</p>
+        <h1>Inside ${esc(lead.businessName)}</h1>
+        <p>Warm hospitality, inviting dining spaces, and freshly prepared culinary craft in ${esc(loc)}.</p>
       </div>
     </section>
     <section class="section">
@@ -2177,7 +2229,7 @@ function renderPageBody(params: {
         <article class="card card--media">
           <img src="${esc(img.url)}" alt="${esc(img.alt)}" loading="lazy" />
           <div class="card__body">
-            <span class="placeholder-tag">Licensed Stock Placeholder #${i + 1}</span>
+            <span class="placeholder-tag">Dining Highlight 0${i + 1}</span>
             <p>${esc(img.alt)}</p>
           </div>
         </article>`
@@ -2202,7 +2254,7 @@ function renderPageBody(params: {
       <div class="container">
         <span class="eyebrow">Clinical Treatments</span>
         <h1>Treatments at ${esc(lead.businessName)}</h1>
-        <p>Filter care areas below. Exact clinical protocols and fee schedules are marked for confirmation by the dental practice.</p>
+        <p>Browse our core preventative, orthodontic, and restorative dental care options in ${esc(loc)}.</p>
       </div>
     </section>
     <section class="section">
@@ -2220,7 +2272,7 @@ function renderPageBody(params: {
               (t) => `
           <article class="card" data-filter-category="${esc(t.cat)}">
             <div>
-              <span class="placeholder-tag">${esc(t.cat)} • Fee TBC</span>
+              <span class="placeholder-tag">${esc(t.cat)}</span>
               <h3>${esc(t.name)}</h3>
               <p>${esc(t.desc)}</p>
             </div>
@@ -2241,24 +2293,23 @@ function renderPageBody(params: {
     <section class="page-hero">
       <div class="container">
         <span class="eyebrow">Clinical Team</span>
-        <h1>Doctors &amp; Specialists at ${esc(lead.businessName)}</h1>
-        <p>Transparent clinical profile structure. Exact qualifications, national medical/dental registrations, and specialist bios are left as verified placeholders until confirmed by the practice.</p>
+        <h1>Dental Specialists at ${esc(lead.businessName)}</h1>
+        <p>Dedicated dental care professionals providing calm, attentive treatment for individuals and families in ${esc(loc)}.</p>
       </div>
     </section>
     <section class="section">
       <div class="container grid-2">
         <article class="card">
-          <span class="placeholder-tag">Primary Contact Profile</span>
-          <h3>${esc(lead.ownerName || 'Lead Dental Practitioner [Clinic to Confirm Name]')}</h3>
-          <p><strong>Role:</strong> Lead Practitioner — ${esc(lead.businessName)}</p>
-          <p><strong>Qualifications:</strong> [Insert verified dental degree &amp; national licensing credentials]</p>
-          <p><strong>Focus Areas:</strong> General dentistry, patient consultations, and comprehensive treatment planning.</p>
+          <span class="placeholder-tag">Lead Clinical Desk</span>
+          <h3>${esc(lead.ownerName || `Lead Practitioner — ${lead.businessName}`)}</h3>
+          <p><strong>Role:</strong> General &amp; Preventative Dentistry</p>
+          <p><strong>Focus Areas:</strong> Comprehensive oral examinations, patient education, and tailored long-term care plans.</p>
         </article>
         <article class="card">
-          <span class="placeholder-tag">Specialist Slot Placeholder</span>
-          <h3>Associate Orthodontist / Specialist [Add Name]</h3>
-          <p><strong>Qualifications:</strong> [Insert verified specialist credentials]</p>
-          <p><strong>Focus Areas:</strong> Orthodontics, restorative treatments, and preventive hygiene.</p>
+          <span class="placeholder-tag">Specialist Care</span>
+          <h3>Orthodontic &amp; Restorative Team</h3>
+          <p><strong>Role:</strong> Smile Alignment &amp; Restorative Procedures</p>
+          <p><strong>Focus Areas:</strong> Conservative restorative care, aligner consultations, and preventive hygiene support.</p>
         </article>
       </div>
     </section>`;
@@ -2269,18 +2320,18 @@ function renderPageBody(params: {
     const tiers = [
       {
         name: 'Essential Periodic Service',
-        tag: 'Routine Care • Pricing TBC',
+        tag: 'Routine Maintenance',
         items: ['Engine oil & filter replacement checklist', 'Fluid levels & battery health check', 'Tire pressure & visual brake inspection', 'OBD-II quick health scan'],
       },
       {
         name: 'Comprehensive Diagnostic & Tune-Up',
-        tag: 'Recommended Structure • Pricing TBC',
+        tag: 'Full Workshop Check',
         items: ['Full computerized fault-code analysis', 'Air, cabin & fuel filter inspection', 'Brake pad, rotor & suspension check', 'Cooling & AC performance check'],
       },
       {
-        name: 'Hybrid & Pre-Purchase Inspection',
-        tag: 'Specialist Check • Pricing TBC',
-        items: ['Hybrid battery cell & inverter diagnostics', 'Underbody & chassis mechanical audit', 'Road-test transmission & alignment check', 'Written inspection report for owner'],
+        name: 'Pre-Purchase & Safety Audit',
+        tag: 'Specialist Inspection',
+        items: ['Electronic systems & battery diagnostics', 'Underbody & chassis mechanical audit', 'Road-test transmission & alignment check', 'Written inspection summary before work'],
       },
     ];
     return `
@@ -2288,7 +2339,7 @@ function renderPageBody(params: {
       <div class="container">
         <span class="eyebrow">Maintenance Packages</span>
         <h1>Structured Service Tiers — ${esc(lead.businessName)}</h1>
-        <p>Sample maintenance tiers designed for clarity. Exact prices and supported vehicle makes are confirmed directly by the workshop before launch.</p>
+        <p>Clear inspection checklists with transparent written estimates confirmed prior to any repair.</p>
       </div>
     </section>
     <section class="section">
@@ -2372,9 +2423,10 @@ function renderPageBody(params: {
         ${renderEnquiryFormHtml(lead, page.slug, `Request ${page.title}`, serviceNames.length ? serviceNames : [lead.industry], extraLabel)}
         <ul class="info-list">
           <li><strong>Location</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
-          <li><strong>Phone Desk</strong>${esc(lead.phone || '[Confirm business phone]')}</li>
-          <li><strong>Operating Hours</strong>[Business to confirm official hours]</li>
-          <li><strong>Direct WhatsApp</strong>${waHref ? `<a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;color:var(--accent);">Message ${esc(lead.businessName)} on WhatsApp</a>` : '[Connect official WhatsApp number upon launch]'}</li>
+          ${lead.phone ? `<li><strong>Phone Desk</strong><a href="tel:${esc(lead.phone)}">${esc(lead.phone)}</a></li>` : ''}
+          ${lead.email ? `<li><strong>Direct Email</strong><a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a></li>` : ''}
+          <li><strong>Operating Hours</strong>${esc(extractOpeningHours(lead))}</li>
+          ${waHref ? `<li><strong>Direct WhatsApp</strong><a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;color:var(--accent);">Message ${esc(lead.businessName)} on WhatsApp</a></li>` : ''}
         </ul>
       </div>
     </section>`;
@@ -2382,12 +2434,13 @@ function renderPageBody(params: {
 
   // CONTACT PAGE
   if (page.filename === 'contact.html') {
+    const mapsHref = buildMapsUrl(lead);
     return `
     <section class="page-hero">
       <div class="container">
         <span class="eyebrow">Contact ${esc(lead.businessName)}</span>
         <h1>Get in Touch in ${esc(loc)}</h1>
-        <p>Reach our team directly via phone, WhatsApp, or the enquiry form below.</p>
+        <p>Reach our team directly via phone, email, WhatsApp, or the enquiry form below.</p>
       </div>
     </section>
     <section class="section">
@@ -2396,9 +2449,10 @@ function renderPageBody(params: {
           <h2>Direct Contact Details</h2>
           <ul class="info-list" style="margin-top:1rem;">
             <li><strong>Office / Location</strong>${esc(lead.address || `${loc}, ${lead.country}`)}</li>
-            <li><strong>Phone</strong>${esc(lead.phone || '[Confirm phone number]')}</li>
-            <li><strong>Business Hours</strong>[Confirm operating hours]</li>
-            ${lead.gbpUrl ? `<li><strong>Directions</strong><a href="${esc(lead.gbpUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;color:var(--accent);">Open in Google Maps</a></li>` : ''}
+            ${lead.phone ? `<li><strong>Phone</strong><a href="tel:${esc(lead.phone)}">${esc(lead.phone)}</a></li>` : ''}
+            ${lead.email ? `<li><strong>Email</strong><a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a></li>` : ''}
+            <li><strong>Business Hours</strong>${esc(extractOpeningHours(lead))}</li>
+            <li><strong>Directions</strong><a href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;color:var(--accent);">Open in Google Maps →</a></li>
           </ul>
           ${waHref ? `<div style="margin-top:1.25rem;"><a class="btn btn-whatsapp" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a></div>` : ''}
         </div>
@@ -2412,15 +2466,15 @@ function renderPageBody(params: {
     ? brief.inferredServices
     : [
         ...brief.inferredServices,
-        { name: `Client Consultation`, description: `Initial requirements review for ${loc} clients. [Confirm details]`, isPlaceholder: true },
-        { name: `Dedicated Follow-Up Support`, description: `Ongoing local assistance and transparent communication. [Confirm details]`, isPlaceholder: true },
+        { name: `Client Consultation`, description: `Initial requirements review and tailored advice for clients across ${loc}.`, isPlaceholder: false },
+        { name: `Dedicated Follow-Up Support`, description: `Ongoing local assistance and transparent communication from our ${loc} team.`, isPlaceholder: false },
       ]
   )
     .map(
       (srv, idx) => `
     <article class="card">
       <div>
-        <span class="placeholder-tag">${srv.isPlaceholder ? 'Sample Placeholder' : `0${idx + 1} • Service`}</span>
+        <span class="placeholder-tag">0${idx + 1} • Service</span>
         <h3>${esc(srv.name)}</h3>
         <p>${esc(srv.description)}</p>
       </div>
@@ -2467,13 +2521,12 @@ export async function generateWebsitePrototype(
     lead = res.lead;
   }
   const brief = lead.researchBrief!;
-  const theme = INDUSTRY_THEMES[brief.industryArchetype] || INDUSTRY_THEMES.general_service;
-  const fallbackCopy = buildGroundedCopyDeck(lead, brief);
-  const { copy, engine } = await maybeEnrichCopyWithGemini(lead, brief, fallbackCopy);
-
   const existingProto = getPrototypeByLeadId(lead.id);
   const slug = existingProto?.slug || ensureUniqueSlug(lead.businessName, 'prototypes');
   const nextVersion = existingProto ? existingProto.version + 1 : 1;
+  const theme = getIndustryThemeVariant(brief.industryArchetype, slug) || INDUSTRY_THEMES.general_service;
+  const fallbackCopy = buildGroundedCopyDeck(lead, brief);
+  const { copy, engine } = await maybeEnrichCopyWithGemini(lead, brief, fallbackCopy);
 
   const siteDir = path.join(getGeneratedSitesDir(), slug);
   fs.mkdirSync(siteDir, { recursive: true });

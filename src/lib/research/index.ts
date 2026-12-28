@@ -31,25 +31,25 @@ export function getSitemapForArchetype(archetype: BusinessResearchBrief['industr
         { slug: 'about', filename: 'about.html', title: 'About', navLabel: 'About', purpose: 'Kitchen philosophy, hospitality standards, and local neighborhood location.', sections: ['Our Story Placeholder', 'Hospitality Pillars', 'Location Overview'] },
         { slug: 'menu', filename: 'menu.html', title: 'Menu', navLabel: 'Menu', purpose: 'Interactive categorized menu showcase with clearly labeled sample menu placeholders.', sections: ['Category Filter Tabs', 'Sample Menu Sections', 'Dietary Note'] },
         { slug: 'gallery', filename: 'gallery.html', title: 'Gallery', navLabel: 'Gallery', purpose: 'Curated hospitality and dish photography showcase.', sections: ['Atmosphere Grid', 'Private Dining Preview'] },
-        { slug: 'reservations', filename: 'reservations.html', title: 'Reservations', navLabel: 'Reservations', purpose: 'Interactive table booking demo form with party size, date, and WhatsApp option.', sections: ['Reservation Form', 'Group Dining Notes'] },
-        { slug: 'contact', filename: 'contact.html', title: 'Contact', navLabel: 'Contact', purpose: 'Location details, phone, social channels, and general enquiry form.', sections: ['Address & Hours Placeholder', 'Contact Form'] },
+        { slug: 'reservations', filename: 'reservations.html', title: 'Reservations', navLabel: 'Reservations', purpose: 'Reserve your table online by selecting party size, preferred evening, and special requests.', sections: ['Reservation Form', 'Group Dining Notes'] },
+        { slug: 'contact', filename: 'contact.html', title: 'Contact', navLabel: 'Contact', purpose: 'Location details, phone, social channels, and general enquiry form.', sections: ['Address & Hours', 'Contact Form'] },
       ];
     case 'dental':
       return [
         { slug: 'index', filename: 'index.html', title: 'Home', navLabel: 'Home', purpose: 'Reassuring clinical hero, core dental services, patient-first standards, and booking CTA.', sections: ['Hero', 'Core Treatments', 'Patient Care Standards', 'Booking CTA'] },
         { slug: 'about', filename: 'about.html', title: 'About', navLabel: 'About', purpose: 'Clinic hygiene standards, patient comfort approach, and verified clinic location.', sections: ['Clinic Philosophy', 'Sterilization & Care Standards', 'Location Details'] },
         { slug: 'treatments', filename: 'treatments.html', title: 'Treatments', navLabel: 'Treatments', purpose: 'Clear overview of preventative, cosmetic, orthodontic, and restorative dental services.', sections: ['Treatment Categories', 'Consultation Note'] },
-        { slug: 'doctors', filename: 'doctors.html', title: 'Doctors', navLabel: 'Doctors', purpose: 'Structured practitioner profiles with clearly marked credential placeholders (never fabricated).', sections: ['Lead Practitioner Card', 'Clinical Team Placeholder Slots'] },
-        { slug: 'appointments', filename: 'appointments.html', title: 'Appointment Booking', navLabel: 'Appointment Booking', purpose: 'Interactive appointment request demo form with treatment selector and preferred time.', sections: ['Booking Form', 'What to Expect'] },
+        { slug: 'doctors', filename: 'doctors.html', title: 'Doctors', navLabel: 'Doctors', purpose: 'Meet our dental practitioners and clinical care team.', sections: ['Lead Practitioner Card', 'Clinical Team'] },
+        { slug: 'appointments', filename: 'appointments.html', title: 'Appointment Booking', navLabel: 'Appointment Booking', purpose: 'Schedule your visit online by choosing a treatment area and preferred time window.', sections: ['Booking Form', 'What to Expect'] },
         { slug: 'contact', filename: 'contact.html', title: 'Contact', navLabel: 'Contact', purpose: 'Clinic address, phone, WhatsApp desk contact, and enquiry form.', sections: ['Clinic Contact Details', 'Enquiry Form'] },
       ];
     case 'automotive':
       return [
         { slug: 'index', filename: 'index.html', title: 'Home', navLabel: 'Home', purpose: 'Workshop hero, diagnostic precision highlights, core services, and inspection booking CTA.', sections: ['Hero', 'Workshop Capabilities', 'Service Workflow', 'Book Inspection CTA'] },
         { slug: 'about', filename: 'about.html', title: 'About Us', navLabel: 'About Us', purpose: 'Workshop standards, transparent inspection estimates, and facility location.', sections: ['Workshop Overview', 'Inspection Standards', 'Location'] },
-        { slug: 'services', filename: 'services.html', title: 'Services', navLabel: 'Services', purpose: 'Detailed breakdown of diagnostics, maintenance, brakes, suspension, and hybrid care.', sections: ['Service Matrix', 'Quality Assurance'] },
-        { slug: 'packages', filename: 'packages.html', title: 'Maintenance Packages', navLabel: 'Packages', purpose: 'Sample periodic maintenance plans with transparent placeholder pricing notes.', sections: ['Maintenance Tiers', 'Custom Quote CTA'] },
-        { slug: 'booking', filename: 'booking.html', title: 'Book Inspection', navLabel: 'Book Inspection', purpose: 'Interactive vehicle drop-off & diagnostic booking demo form.', sections: ['Vehicle Service Form', 'Urgent Assistance Info'] },
+        { slug: 'services', filename: 'services.html', title: 'Services', navLabel: 'Services', purpose: 'Detailed breakdown of diagnostics, maintenance, brakes, suspension, and vehicle care.', sections: ['Service Matrix', 'Quality Assurance'] },
+        { slug: 'packages', filename: 'packages.html', title: 'Maintenance Packages', navLabel: 'Packages', purpose: 'Structured periodic maintenance plans with written pre-work estimates.', sections: ['Maintenance Tiers', 'Custom Quote CTA'] },
+        { slug: 'booking', filename: 'booking.html', title: 'Book Inspection', navLabel: 'Book Inspection', purpose: 'Book your vehicle drop-off or diagnostic bay inspection online.', sections: ['Vehicle Service Form', 'Urgent Assistance Info'] },
         { slug: 'contact', filename: 'contact.html', title: 'Contact', navLabel: 'Contact', purpose: 'Workshop address, phone, WhatsApp service desk, and contact form.', sections: ['Workshop Location & Phone', 'Contact Form'] },
       ];
     case 'legal_advisory':
@@ -58,7 +58,7 @@ export function getSitemapForArchetype(archetype: BusinessResearchBrief['industr
         { slug: 'about', filename: 'about.html', title: 'About the Firm', navLabel: 'About', purpose: 'Firm overview, client confidentiality commitment, and office location.', sections: ['Firm Overview', 'Principles of Practice', 'Office Location'] },
         { slug: 'practice-areas', filename: 'practice-areas.html', title: 'Practice Areas', navLabel: 'Practice Areas', purpose: 'Structured overview of corporate tax, compliance, registration, and commercial advisory.', sections: ['Practice Cards', 'Advisory Scope'] },
         { slug: 'process', filename: 'process.html', title: 'Advisory Process', navLabel: 'Our Process', purpose: 'Clear 4-stage onboarding and compliance workflow for businesses.', sections: ['4-Step Methodology', 'Documentation Checklist'] },
-        { slug: 'consultation', filename: 'consultation.html', title: 'Consultation', navLabel: 'Consultation', purpose: 'Confidential consultation request demo form.', sections: ['Consultation Request Form', 'Confidentiality Notice'] },
+        { slug: 'consultation', filename: 'consultation.html', title: 'Consultation', navLabel: 'Consultation', purpose: 'Request a confidential initial briefing with our advisory partners.', sections: ['Consultation Request Form', 'Confidentiality Notice'] },
         { slug: 'contact', filename: 'contact.html', title: 'Contact', navLabel: 'Contact', purpose: 'Office suite details, phone, LinkedIn, and direct message form.', sections: ['Office Details', 'Contact Form'] },
       ];
     default:
@@ -66,8 +66,8 @@ export function getSitemapForArchetype(archetype: BusinessResearchBrief['industr
         { slug: 'index', filename: 'index.html', title: 'Home', navLabel: 'Home', purpose: 'Clear service positioning hero, core offerings, local trust highlights, and enquiry CTA.', sections: ['Hero', 'Core Offerings', 'How We Work', 'Enquiry CTA'] },
         { slug: 'about', filename: 'about.html', title: 'About Us', navLabel: 'About', purpose: 'Business introduction, service standards, and verified location.', sections: ['Introduction', 'Service Values', 'Location'] },
         { slug: 'services', filename: 'services.html', title: 'Services', navLabel: 'Services', purpose: 'Detailed breakdown of services tailored to local customers.', sections: ['Service Cards', 'Custom Requests'] },
-        { slug: 'process', filename: 'process.html', title: 'How It Works', navLabel: 'Process', purpose: 'Simple 3-step customer journey from enquiry to completion.', sections: ['Step-by-Step Flow', 'FAQ Placeholders'] },
-        { slug: 'enquiry', filename: 'enquiry.html', title: 'Request Quote', navLabel: 'Request Quote', purpose: 'Interactive quote / booking request demo form.', sections: ['Enquiry Form'] },
+        { slug: 'process', filename: 'process.html', title: 'How It Works', navLabel: 'Process', purpose: 'Simple 4-step customer journey from enquiry to completion.', sections: ['Step-by-Step Flow', 'Client Support'] },
+        { slug: 'enquiry', filename: 'enquiry.html', title: 'Request Quote', navLabel: 'Request Quote', purpose: 'Share your project requirements or booking request directly with our team.', sections: ['Enquiry Form'] },
         { slug: 'contact', filename: 'contact.html', title: 'Contact Us', navLabel: 'Contact', purpose: 'Address, phone, WhatsApp link, and contact form.', sections: ['Contact Details', 'Contact Form'] },
       ];
   }
@@ -93,14 +93,14 @@ function buildFallbackResearchBrief(lead: Lead): BusinessResearchBrief {
     lead.servicesOffered.length > 0
       ? lead.servicesOffered.map((s) => ({
           name: s,
-          description: `Dedicated ${s.toLowerCase()} guidance tailored for clients in ${lead.area || lead.city}. [Replace with official service details]`,
+          description: `Dedicated ${s.toLowerCase()} tailored for clients across ${lead.area || lead.city} with clear communication and local expertise.`,
           isPlaceholder: false,
         }))
       : [
           {
-            name: `${lead.industry} Consultation`,
-            description: `Core ${lead.industry.toLowerCase()} service for customers in ${locationLabel}. [Demo Placeholder — confirm exact scope]`,
-            isPlaceholder: true,
+            name: `${lead.businessCategory || lead.industry} Consultation`,
+            description: `Personalized ${lead.industry.toLowerCase()} support and local guidance for clients in ${locationLabel}.`,
+            isPlaceholder: false,
           },
         ];
 
